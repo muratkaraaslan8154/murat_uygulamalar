@@ -115,6 +115,9 @@ html[data-theme="dark"]{--bg:#071a17;--surface:#102622;--surface2:#17342d;--text
         <span>Bitim saati:</span>
         <input id="bannerAutoStopTimeInput" type="time" value="21:00" onchange="setRecordAutoStopTime(this.value)" style="padding:4px 8px;border-radius:9px;border:1px solid var(--line);background:var(--surface);color:var(--text);font-weight:800">
       </label>
+      <span id="recordEndCountdownPill" class="pill bad hidden" style="font-variant-numeric:tabular-nums">⏳ Bitime: 10:00</span>
+      <button class="btn small" type="button" id="extendAutoStopBtn" onclick="extendAutoStopBy5Min()" title="Ders bitim saatini 5 dakika uzat">＋5 dk Uzat</button>
+      <span id="recordActivityStatus" class="pill good">🟢 Ses/Görüntü aktif</span>
     </div>
     <div style="display:flex;gap:8px;">
       <button class="btn small" id="pauseResumeBtn" onclick="pauseResumeScreenRecorder()">⏸ Duraklat</button>
@@ -212,9 +215,16 @@ html[data-theme="dark"]{--bg:#071a17;--surface:#102622;--surface2:#17342d;--text
               <label for="liveActiveLessonSelect">Kaydın Ekleneceği Gün / Ders</label>
               <select id="liveActiveLessonSelect"></select>
             </div>
-            <div class="field" style="flex:0 0 155px;min-width:140px">
+            <div class="field" style="flex:0 0 215px;min-width:195px">
               <label for="liveAutoStopTimeInput">Ders Bitim Saati</label>
-              <input id="liveAutoStopTimeInput" type="time" value="21:00" onchange="setRecordAutoStopTime(this.value)">
+              <div style="display:flex;gap:6px;align-items:center">
+                <input id="liveAutoStopTimeInput" type="time" value="21:00" onchange="setRecordAutoStopTime(this.value)">
+                <button class="btn small" type="button" onclick="extendAutoStopBy5Min()" title="Ders bitim saatini 5 dakika uzat" style="white-space:nowrap;flex:none">＋5 dk</button>
+              </div>
+            </div>
+            <div class="field" style="flex:0 0 185px;min-width:165px">
+              <label for="liveIdleMinutesInput">Hareketsizlik (dk, 0=Kapalı)</label>
+              <input id="liveIdleMinutesInput" type="number" min="0" max="120" value="5" onchange="setRecordIdleMinutes(this.value)">
             </div>
             <div class="form-actions" style="align-self:flex-end;padding-bottom:2px">
               <button class="btn primary" type="button" onclick="loadLiveClassFrame()">🔄 Frame İçinde Yükle</button>
@@ -461,6 +471,19 @@ html[data-theme="dark"]{--bg:#071a17;--surface:#102622;--surface2:#17342d;--text
 <div id="topicManagerModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="topicManagerTitle"><div class="modal" style="max-width:760px"><div class="modal-head"><div><h3 id="topicManagerTitle">Tecvid ders adları</h3><p class="muted smalltext">Hazır konuları düzenleyin; yeni konu eklediğinizde ders formundaki açılır listeye eklenir.</p></div><button class="close-modal" type="button" onclick="closeModal('topicManagerModal')" aria-label="Kapat">×</button></div><form id="tajweedTopicForm" class="grid" style="gap:10px" onsubmit="saveTajweedTopic(event)"><input type="hidden" id="tajweedTopicId"><div class="field"><label for="tajweedTopicName">Ders adı / konu başlığı</label><input id="tajweedTopicName" maxlength="140" required placeholder="Örn. Med çeşitleri"></div><div class="field"><label for="tajweedTopicNotes">Ders notu taslağı / öğretim akışı</label><textarea id="tajweedTopicNotes" maxlength="5000" placeholder="Konu hedefi, açıklama, örnek çalışma ve ödev..."></textarea></div><div class="field"><label for="tajweedTopicSource">Kaynak bağlantısı (isteğe bağlı)</label><input id="tajweedTopicSource" type="url" maxlength="2000" placeholder="https://..."></div><div class="form-actions"><button class="btn primary" type="submit">Konuyu kaydet</button><button class="btn" type="button" onclick="resetTajweedTopicForm()">Yeni konu formu</button></div></form><div class="quran-divider">KONU LİSTESİ</div><div id="tajweedTopicsManagerList" class="topic-manager-list"></div></div></div>
 
 <div id="prayerModal" class="modal-backdrop" role="dialog" aria-modal="true"><div class="modal"><div class="modal-head"><h3 id="prayerModalTitle">Yeni Dua</h3><button class="close-modal" type="button" onclick="closeModal('prayerModal')">×</button></div><form id="prayerForm" class="grid" style="gap:12px" onsubmit="savePrayerForm(event)"><input type="hidden" id="prayerId"><div class="field"><label for="prayerTitleInput">Dua Adı</label><input id="prayerTitleInput" required maxlength="120" placeholder="Örn. Sübhâneke Duası"></div><div class="field"><label for="prayerCategoryInput">Kategori</label><input id="prayerCategoryInput" list="prayerCategorySuggestions" required placeholder="Namaz Duaları"><datalist id="prayerCategorySuggestions"><option value="Namaz Duaları"><option value="Kur’an-ı Kerim Duaları"><option value="Günlük Dualar"><option value="Tesbihat ve Zikirler"></datalist></div><div class="field span-2"><label for="prayerArabicInput">Arapça Metin / Okunuş</label><textarea id="prayerArabicInput" placeholder="Arapça metin veya Latin harfleriyle okunuşu…"></textarea></div><div class="field span-2"><label for="prayerMeaningInput">Türkçe Anlamı / Meali</label><textarea id="prayerMeaningInput" placeholder="Duanın meali ve açıklaması…"></textarea></div><div class="form-actions span-2"><button type="submit" class="btn primary">Duayı Kaydet</button><button class="btn" type="button" onclick="closeModal('prayerModal')">Vazgeç</button></div></form></div></div>
+<div id="idleAutoStopModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="idleAutoStopTitle">
+  <div class="modal" style="max-width:480px;text-align:center">
+    <div class="modal-head" style="justify-content:center">
+      <h3 id="idleAutoStopTitle">⏳ Ses ve Hareket Algılanmadı</h3>
+    </div>
+    <p id="idleAutoStopDesc" class="muted" style="margin:0 0 14px">Kayıt ekranında belirlenen süredir ses ve görüntü hareketi yok. İptal etmezseniz kayıt otomatik sonlandırılıp kaydedilecektir.</p>
+    <div id="idleCountdownDigits" style="font-size:52px;font-weight:900;font-variant-numeric:tabular-nums;color:var(--danger);margin:10px 0 18px">60</div>
+    <div class="form-actions" style="justify-content:center">
+      <button type="button" class="btn primary" onclick="cancelIdleAutoStop(false)">▶ Kayda Devam Et (İptal)</button>
+      <button type="button" class="btn danger" onclick="confirmIdleAutoStopNow()">⏹ Şimdi Bitir ve Kaydet</button>
+    </div>
+  </div>
+</div>
 
 <section id="printArea" aria-hidden="true"></section>
 
@@ -537,6 +560,7 @@ const DEFAULT_SETTINGS = {
   adminPassword:'1234',
   liveJoinUrl:DEFAULT_LIVE_URL,
   recordAutoStopTime:'21:00',
+  recordIdleMinutes:5,
   firebaseConfig:DEFAULT_FIREBASE_CONFIG,
   listModes:{surahs:'cards',tajweed:'cards',sites:'cards',prayers:'cards'},
   trashRetentionDays: 30
@@ -614,7 +638,7 @@ function loadAppState(){
   try{const raw=localStorage.getItem(STORAGE_KEY);if(!raw)return defaultState;const parsed=JSON.parse(raw);if(!parsed)return defaultState;
     const settings=parsed.settings||{};
     return {
-      settings:{...deepCopy(DEFAULT_SETTINGS),...settings,listModes:{...DEFAULT_SETTINGS.listModes,...(settings.listModes||{})},firebaseConfig:{...DEFAULT_FIREBASE_CONFIG,...(settings.firebaseConfig||{})},theme:settings.theme||'system',appTitle:settings.appTitle||DEFAULT_SETTINGS.appTitle,adminPassword:settings.adminPassword||'1234',liveJoinUrl:settings.liveJoinUrl||DEFAULT_LIVE_URL,recordAutoStopTime:/^\d{2}:\d{2}$/.test(String(settings.recordAutoStopTime||''))?settings.recordAutoStopTime:'21:00',cloudEnabled:settings.cloudEnabled===true,trashRetentionDays:Number(settings.trashRetentionDays)>=0?Number(settings.trashRetentionDays):30},
+      settings:{...deepCopy(DEFAULT_SETTINGS),...settings,listModes:{...DEFAULT_SETTINGS.listModes,...(settings.listModes||{})},firebaseConfig:{...DEFAULT_FIREBASE_CONFIG,...(settings.firebaseConfig||{})},theme:settings.theme||'system',appTitle:settings.appTitle||DEFAULT_SETTINGS.appTitle,adminPassword:settings.adminPassword||'1234',liveJoinUrl:settings.liveJoinUrl||DEFAULT_LIVE_URL,recordAutoStopTime:/^\d{2}:\d{2}$/.test(String(settings.recordAutoStopTime||''))?settings.recordAutoStopTime:'21:00',recordIdleMinutes:(settings.recordIdleMinutes!==undefined&&Number(settings.recordIdleMinutes)>=0&&Number(settings.recordIdleMinutes)<=120)?Math.round(Number(settings.recordIdleMinutes)):5,cloudEnabled:settings.cloudEnabled===true,trashRetentionDays:Number(settings.trashRetentionDays)>=0?Number(settings.trashRetentionDays):30},
       surahs:normalizeSurahList(parsed.surahs),
       prayers:normalizePrayers(parsed.prayers),
       history:normalizeHistory(parsed.history),
@@ -655,6 +679,20 @@ let recordLastPauseTime = 0;
 let recordAutoStopTimeout = null;
 let recordAutoStopTargetMs = 0;
 let recordAutoStopTriggered = false;
+let recordAutoStopReason = 'schedule';
+let recordLast10MinNotified = false;
+
+let activityCheckInterval = null;
+let activityVideoEl = null;
+let activityCanvas = null;
+let activityCtx = null;
+let activityPrevFrame = null;
+let activityAudioCtx = null;
+let activityAnalyser = null;
+let activityAudioData = null;
+let lastActivityTime = 0;
+let idleCountdownInterval = null;
+let idleCountdownRemaining = 0;
 
 let calendarState = { year: new Date().getFullYear(), month: new Date().getMonth(), selectedDateStr: todayLocal() };
 
@@ -1101,14 +1139,218 @@ function getRecordAutoStopTime(){
   return /^\d{2}:\d{2}$/.test(raw) ? raw : '21:00';
 }
 
+function getRecordIdleMinutes(){
+  const n = Number(state.settings.recordIdleMinutes);
+  return Number.isFinite(n) && n >= 0 && n <= 120 ? Math.round(n) : 5;
+}
+
+function setRecordIdleMinutes(val){
+  const n = Math.round(Number(val));
+  if(!Number.isFinite(n) || n < 0 || n > 120){
+    syncRecordAutoStopInputs();
+    return;
+  }
+  state.settings.recordIdleMinutes = n;
+  persist();
+  syncRecordAutoStopInputs();
+  lastActivityTime = Date.now();
+  if(n === 0){
+    cancelIdleAutoStop(false);
+    const pill = document.getElementById('recordActivityStatus');
+    if(pill){ pill.className = 'pill'; pill.textContent = '⚪ Hareketsizlik algılama kapalı'; }
+    toast('Hareketsizlikte otomatik sonlandırma kapatıldı.', 'success');
+  }else{
+    toast(`Hareketsizlik süresi ${n} dakika olarak ayarlandı (+1 dk geri sayım).`, 'success');
+  }
+}
+
 function syncRecordAutoStopInputs(){
   const timeStr = getRecordAutoStopTime();
   const liveInput = document.getElementById('liveAutoStopTimeInput');
   const bannerInput = document.getElementById('bannerAutoStopTimeInput');
   const hint = document.getElementById('liveAutoStopTimeHint');
+  const idleInput = document.getElementById('liveIdleMinutesInput');
   if(liveInput) liveInput.value = timeStr;
   if(bannerInput) bannerInput.value = timeStr;
   if(hint) hint.textContent = timeStr;
+  if(idleInput) idleInput.value = String(getRecordIdleMinutes());
+}
+
+function startActivityMonitor(stream){
+  stopActivityMonitor();
+  lastActivityTime = Date.now();
+  activityPrevFrame = null;
+  const pill = document.getElementById('recordActivityStatus');
+  if(pill){
+    const mins = getRecordIdleMinutes();
+    pill.className = mins > 0 ? 'pill good' : 'pill';
+    pill.textContent = mins > 0 ? '🟢 Ses/Görüntü aktif' : '⚪ Hareketsizlik algılama kapalı';
+  }
+  try{
+    activityVideoEl = document.createElement('video');
+    activityVideoEl.muted = true;
+    activityVideoEl.playsInline = true;
+    activityVideoEl.srcObject = stream;
+    activityVideoEl.play().catch(()=>{});
+    activityCanvas = document.createElement('canvas');
+    activityCanvas.width = 96;
+    activityCanvas.height = 54;
+    activityCtx = activityCanvas.getContext('2d', { willReadFrequently: true });
+  }catch(err){ console.warn('Görüntü izleme başlatılamadı:', err); }
+
+  try{
+    if(stream.getAudioTracks && stream.getAudioTracks().length > 0){
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if(AudioCtx){
+        activityAudioCtx = new AudioCtx();
+        const srcNode = activityAudioCtx.createMediaStreamSource(stream);
+        activityAnalyser = activityAudioCtx.createAnalyser();
+        activityAnalyser.fftSize = 512;
+        srcNode.connect(activityAnalyser);
+        activityAudioData = new Uint8Array(activityAnalyser.fftSize);
+      }
+    }
+  }catch(err){ console.warn('Ses izleme başlatılamadı:', err); }
+
+  activityCheckInterval = setInterval(checkStreamActivity, 2000);
+}
+
+function stopActivityMonitor(){
+  clearInterval(activityCheckInterval);
+  activityCheckInterval = null;
+  clearInterval(idleCountdownInterval);
+  idleCountdownInterval = null;
+  idleCountdownRemaining = 0;
+  document.getElementById('idleAutoStopModal')?.classList.remove('open');
+  if(activityVideoEl){
+    try{ activityVideoEl.pause(); activityVideoEl.srcObject = null; }catch(_){}
+    activityVideoEl = null;
+  }
+  activityCanvas = null;
+  activityCtx = null;
+  activityPrevFrame = null;
+  if(activityAudioCtx){
+    try{ activityAudioCtx.close(); }catch(_){}
+    activityAudioCtx = null;
+  }
+  activityAnalyser = null;
+  activityAudioData = null;
+}
+
+function checkStreamActivity(){
+  if(!screenRecorder || screenRecorder.state === 'inactive') return;
+  const idleLimitMin = getRecordIdleMinutes();
+  const pill = document.getElementById('recordActivityStatus');
+  if(idleLimitMin <= 0){
+    if(pill){ pill.className = 'pill'; pill.textContent = '⚪ Hareketsizlik algılama kapalı'; }
+    return;
+  }
+  if(isRecordPaused){
+    lastActivityTime = Date.now();
+    if(pill){ pill.className = 'pill warn'; pill.textContent = '⏸ Duraklatıldı'; }
+    return;
+  }
+
+  let hasMotion = false;
+  let hasAudio = false;
+
+  if(activityVideoEl && activityCtx && activityVideoEl.readyState >= 2){
+    try{
+      activityCtx.drawImage(activityVideoEl, 0, 0, 96, 54);
+      const frame = activityCtx.getImageData(0, 0, 96, 54).data;
+      if(activityPrevFrame){
+        let changedPixels = 0;
+        const totalPixels = 96 * 54;
+        for(let i = 0; i < frame.length; i += 4){
+          const diff = Math.abs(frame[i] - activityPrevFrame[i]) + Math.abs(frame[i+1] - activityPrevFrame[i+1]) + Math.abs(frame[i+2] - activityPrevFrame[i+2]);
+          if(diff > 36) changedPixels++;
+        }
+        if(changedPixels / totalPixels > 0.012) hasMotion = true;
+      }
+      activityPrevFrame = new Uint8ClampedArray(frame);
+    }catch(_){}
+  }
+
+  if(activityAnalyser && activityAudioData){
+    try{
+      activityAnalyser.getByteTimeDomainData(activityAudioData);
+      let sumSq = 0;
+      for(let i = 0; i < activityAudioData.length; i++){
+        const v = (activityAudioData[i] - 128) / 128;
+        sumSq += v * v;
+      }
+      const rms = Math.sqrt(sumSq / activityAudioData.length);
+      if(rms > 0.012) hasAudio = true;
+    }catch(_){}
+  }
+
+  if(hasMotion || hasAudio){
+    lastActivityTime = Date.now();
+    if(idleCountdownInterval){
+      cancelIdleAutoStop(true);
+    }
+    if(pill){
+      pill.className = 'pill good';
+      pill.textContent = hasAudio && hasMotion ? '🟢 Ses & Görüntü aktif' : hasAudio ? '🟢 Ses aktif' : '🟢 Görüntü aktif';
+    }
+    return;
+  }
+
+  const idleSec = Math.floor((Date.now() - lastActivityTime) / 1000);
+  const idleLimitSec = idleLimitMin * 60;
+  if(idleSec >= 10 && pill && !idleCountdownInterval){
+    pill.className = 'pill warn';
+    pill.textContent = `🟡 Hareketsiz: ${Math.floor(idleSec/60)} dk ${idleSec%60} sn`;
+  }
+  if(idleSec >= idleLimitSec && !idleCountdownInterval){
+    startIdleCountdownModal(idleLimitMin);
+  }
+}
+
+function startIdleCountdownModal(idleLimitMin){
+  idleCountdownRemaining = 60;
+  const digits = document.getElementById('idleCountdownDigits');
+  const desc = document.getElementById('idleAutoStopDesc');
+  const pill = document.getElementById('recordActivityStatus');
+  if(digits) digits.textContent = String(idleCountdownRemaining);
+  if(desc) desc.textContent = `${idleLimitMin} dakikadır ses ve görüntü hareketi algılanmadı. İptal etmezseniz kayıt 1 dakika içinde otomatik sonlandırılıp kaydedilecektir.`;
+  if(pill){ pill.className = 'pill bad'; pill.textContent = '🔴 Otomatik bitiş geri sayımı: 60 sn'; }
+  openModal('idleAutoStopModal');
+
+  clearInterval(idleCountdownInterval);
+  idleCountdownInterval = setInterval(()=>{
+    idleCountdownRemaining--;
+    if(digits) digits.textContent = String(Math.max(0, idleCountdownRemaining));
+    if(pill){ pill.className = 'pill bad'; pill.textContent = `🔴 Otomatik bitiş geri sayımı: ${Math.max(0, idleCountdownRemaining)} sn`; }
+    if(idleCountdownRemaining <= 0){
+      clearInterval(idleCountdownInterval);
+      idleCountdownInterval = null;
+      document.getElementById('idleAutoStopModal')?.classList.remove('open');
+      triggerAutoStopAtScheduledTime('idle');
+    }
+  }, 1000);
+}
+
+function cancelIdleAutoStop(byActivity = false){
+  clearInterval(idleCountdownInterval);
+  idleCountdownInterval = null;
+  idleCountdownRemaining = 0;
+  lastActivityTime = Date.now();
+  document.getElementById('idleAutoStopModal')?.classList.remove('open');
+  const pill = document.getElementById('recordActivityStatus');
+  if(pill){ pill.className = 'pill good'; pill.textContent = '🟢 Ses/Görüntü aktif'; }
+  if(byActivity){
+    toast('Ses veya görüntü hareketi tekrar algılandı; otomatik sonlandırma iptal edildi.', 'success');
+  }else if(screenRecorder && screenRecorder.state !== 'inactive'){
+    toast('Otomatik sonlandırma iptal edildi, kayda devam ediliyor.', 'success');
+  }
+}
+
+function confirmIdleAutoStopNow(){
+  clearInterval(idleCountdownInterval);
+  idleCountdownInterval = null;
+  document.getElementById('idleAutoStopModal')?.classList.remove('open');
+  triggerAutoStopAtScheduledTime('idle');
 }
 
 function getNextAutoStopTarget(now = new Date()){
@@ -1120,18 +1362,84 @@ function getNextAutoStopTarget(now = new Date()){
   return { targetMs: target.getTime(), isTomorrow, timeStr };
 }
 
+function updateAutoStopCountdownUI(){
+  const pill = document.getElementById('recordEndCountdownPill');
+  const extBtn = document.getElementById('extendAutoStopBtn');
+  if(!recordAutoStopTargetMs || !screenRecorder || screenRecorder.state === 'inactive'){
+    if(pill) pill.classList.add('hidden');
+    if(extBtn) extBtn.classList.remove('primary');
+    return;
+  }
+  const remainingMs = recordAutoStopTargetMs - Date.now();
+  if(remainingMs > 0 && remainingMs <= 10 * 60 * 1000){
+    const remSec = Math.ceil(remainingMs / 1000);
+    const mm = String(Math.floor(remSec / 60)).padStart(2, '0');
+    const ss = String(remSec % 60).padStart(2, '0');
+    if(pill){
+      pill.textContent = `⏳ Son 10 dk · ${mm}:${ss}`;
+      pill.classList.remove('hidden');
+    }
+    if(extBtn) extBtn.classList.add('primary');
+    if(!recordLast10MinNotified){
+      recordLast10MinNotified = true;
+      toast('Ders bitimine son 10 dakika kaldı! İsterseniz "＋5 dk Uzat" ile süreyi uzatabilirsiniz.', 'warn');
+    }
+  }else{
+    if(pill) pill.classList.add('hidden');
+    if(extBtn) extBtn.classList.remove('primary');
+    if(remainingMs > 10 * 60 * 1000) recordLast10MinNotified = false;
+  }
+}
+
 function scheduleAutoStopTimer(){
   const autoStopInfo = getNextAutoStopTarget(new Date());
   recordAutoStopTargetMs = autoStopInfo.targetMs;
+  recordLast10MinNotified = false;
   clearTimeout(recordAutoStopTimeout);
-  recordAutoStopTimeout = setTimeout(()=>triggerAutoStopAtScheduledTime(), Math.max(0, recordAutoStopTargetMs - Date.now()));
+  recordAutoStopTimeout = setTimeout(()=>triggerAutoStopAtScheduledTime('schedule'), Math.max(0, recordAutoStopTargetMs - Date.now()));
   const autoBadge = document.getElementById('recordAutoStopBadge');
   if(autoBadge){
     autoBadge.textContent = autoStopInfo.isTomorrow
       ? `⏰ Yarın ${autoStopInfo.timeStr}’da otomatik biter ve kaydedilir`
       : `⏰ ${autoStopInfo.timeStr}’da otomatik biter ve kaydedilir`;
   }
+  updateAutoStopCountdownUI();
   return autoStopInfo;
+}
+
+function extendAutoStopBy5Min(){
+  let newTarget;
+  const isRecordingActive = Boolean(screenRecorder && screenRecorder.state !== 'inactive' && recordAutoStopTargetMs > 0);
+  if(isRecordingActive){
+    newTarget = new Date(recordAutoStopTargetMs + 5 * 60 * 1000);
+  }else{
+    const [hh, mm] = getRecordAutoStopTime().split(':').map(Number);
+    const base = new Date();
+    base.setHours(hh, mm, 0, 0);
+    newTarget = new Date(base.getTime() + 5 * 60 * 1000);
+  }
+  const newTimeStr = `${String(newTarget.getHours()).padStart(2, '0')}:${String(newTarget.getMinutes()).padStart(2, '0')}`;
+  state.settings.recordAutoStopTime = newTimeStr;
+  persist();
+  syncRecordAutoStopInputs();
+
+  if(isRecordingActive){
+    recordAutoStopTargetMs = newTarget.getTime();
+    clearTimeout(recordAutoStopTimeout);
+    recordAutoStopTimeout = setTimeout(()=>triggerAutoStopAtScheduledTime('schedule'), Math.max(0, recordAutoStopTargetMs - Date.now()));
+    const now = new Date();
+    const isTomorrow = newTarget.getDate() !== now.getDate() || newTarget.getMonth() !== now.getMonth() || newTarget.getFullYear() !== now.getFullYear();
+    const autoBadge = document.getElementById('recordAutoStopBadge');
+    if(autoBadge){
+      autoBadge.textContent = isTomorrow
+        ? `⏰ Yarın ${newTimeStr}’da otomatik biter ve kaydedilir`
+        : `⏰ ${newTimeStr}’da otomatik biter ve kaydedilir`;
+    }
+    updateAutoStopCountdownUI();
+    toast(`Ders bitim saati +5 dk uzatıldı (Yeni bitiş: ${newTimeStr}).`, 'success');
+  }else{
+    toast(`Ders bitim saati +5 dk uzatıldı (${newTimeStr}).`, 'success');
+  }
 }
 
 function setRecordAutoStopTime(val){
@@ -1153,10 +1461,11 @@ function setRecordAutoStopTime(val){
   }
 }
 
-function triggerAutoStopAtScheduledTime(){
+function triggerAutoStopAtScheduledTime(reason = 'schedule'){
   if(!screenRecorder || screenRecorder.state === 'inactive') return;
+  recordAutoStopReason = reason;
   recordAutoStopTriggered = true;
-  stopScreenRecorder(true);
+  stopScreenRecorder(true, reason);
 }
 
 async function toggleScreenRecorder(){
@@ -1177,6 +1486,7 @@ async function toggleScreenRecorder(){
 
     syncRecordAutoStopInputs();
     const autoStopInfo = scheduleAutoStopTimer();
+    startActivityMonitor(screenMediaStream);
 
     document.getElementById('recorderBanner').classList.add('active');
     document.getElementById('recorderBanner').classList.remove('paused');
@@ -1187,9 +1497,10 @@ async function toggleScreenRecorder(){
     clearInterval(recordTimerInterval);
     recordTimerInterval=setInterval(()=>{
       if(recordAutoStopTargetMs && Date.now() >= recordAutoStopTargetMs){
-        triggerAutoStopAtScheduledTime();
+        triggerAutoStopAtScheduledTime('schedule');
         return;
       }
+      updateAutoStopCountdownUI();
       if(isRecordPaused) return;
       const ms = Date.now() - recordStartTime - recordPausedTotalMs;
       const s = Math.floor(ms / 1000);
@@ -1225,11 +1536,18 @@ function pauseResumeScreenRecorder(){
   }
 }
 
-function stopScreenRecorder(isAutoStop = false){
-  if(isAutoStop === true) recordAutoStopTriggered = true;
+function stopScreenRecorder(isAutoStop = false, reason = 'schedule'){
+  if(isAutoStop === true){
+    recordAutoStopTriggered = true;
+    recordAutoStopReason = reason;
+  }
   clearTimeout(recordAutoStopTimeout);
   recordAutoStopTimeout = null;
   recordAutoStopTargetMs = 0;
+  recordLast10MinNotified = false;
+  document.getElementById('recordEndCountdownPill')?.classList.add('hidden');
+  document.getElementById('extendAutoStopBtn')?.classList.remove('primary');
+  stopActivityMonitor();
   if(screenMediaStream){
     screenMediaStream.getTracks().forEach(t=>{ t.onended = null; t.stop(); });
   }
@@ -1263,7 +1581,11 @@ async function autoSaveRecordedVideo(blob, durationSeconds){
     const newRecId = uid('live');
     const newResId = uid('res');
     const stopTimeStr = getRecordAutoStopTime();
-    const title = `${lessonObj.day}. Gün - Canlı Ders Kaydı (${stopTimeStr} Otomatik)`;
+    const isIdleStop = recordAutoStopReason === 'idle';
+    const idleMin = getRecordIdleMinutes();
+    const title = isIdleStop
+      ? `${lessonObj.day}. Gün - Canlı Ders Kaydı (Hareketsizlik Otomatik)`
+      : `${lessonObj.day}. Gün - Canlı Ders Kaydı (${stopTimeStr} Otomatik)`;
     const lessonLabel = `${lessonObj.day}. Gün - ${lessonObj.title}`;
     const rec = {
       id: newRecId,
@@ -1276,7 +1598,9 @@ async function autoSaveRecordedVideo(blob, durationSeconds){
       url: '',
       cloudUrl: '',
       blobId,
-      notes: `Saat ${stopTimeStr} itibarıyla otomatik olarak sonlandırılıp uygulamaya kaydedildi.`,
+      notes: isIdleStop
+        ? `${idleMin} dakika ses/görüntü hareketi algılanmadığı için 1 dakikalık geri sayım sonunda otomatik olarak sonlandırılıp kaydedildi.`
+        : `Saat ${stopTimeStr} itibarıyla otomatik olarak sonlandırılıp uygulamaya kaydedildi.`,
       createdAt: nowIso(),
       updatedAt: nowIso(),
       deleted: false,
@@ -1309,7 +1633,9 @@ async function autoSaveRecordedVideo(blob, durationSeconds){
 
     renderLiveWorkspace();
     if(currentView === 'tajweed') renderTajweedWorkspace();
-    toast(`Saat ${stopTimeStr} oldu: Ekran kaydı otomatik sonlandırıldı ve "${lessonLabel}" dersine kaydedildi.`, 'success');
+    toast(isIdleStop
+      ? `Ses ve hareket algılanmadı: Ekran kaydı 1 dakikalık geri sayım sonunda otomatik sonlandırıldı ve "${lessonLabel}" dersine kaydedildi.`
+      : `Saat ${stopTimeStr} oldu: Ekran kaydı otomatik sonlandırıldı ve "${lessonLabel}" dersine kaydedildi.`, 'success');
   }catch(err){
     console.error('Otomatik kayıt hatası:', err);
     toast(`Saat ${getRecordAutoStopTime()} otomatik kaydı sırasında hata oluştu.`, 'error');
