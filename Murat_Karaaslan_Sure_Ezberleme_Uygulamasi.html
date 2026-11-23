@@ -50,7 +50,9 @@ html[data-theme="dark"]{--bg:#071a17;--surface:#102622;--surface2:#17342d;--text
 .media-nav-btn.prev{left:14px}
 .media-nav-btn.next{right:14px}
 .media-frame{width:100%;height:100%;border:none;border-radius:8px;background:#fff}
-.media-video{width:100%;max-height:100%;border-radius:8px;outline:none}
+.media-video-wrap{width:100%;height:100%;display:flex;flex-direction:column;gap:8px;min-height:0}
+.media-video{width:100%;flex:1;min-height:0;max-height:100%;border-radius:8px;outline:none;background:#000}
+.media-video-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:10px;flex:none}
 .media-doc-text{width:100%;height:100%;overflow:auto;padding:22px;background:var(--surface);color:var(--text);font-family:ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;border-radius:8px}
 .recorder-banner{display:none;background:color-mix(in srgb,var(--danger) 15%,var(--surface));border:1px solid var(--danger);border-radius:14px;padding:10px 16px;margin-bottom:14px;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .recorder-banner.active{display:flex}
@@ -709,6 +711,8 @@ function reconcileBidirectionalLinks(){
         if(linkedRes){
           if(rec.linkedResourceId !== linkedRes.id){ rec.linkedResourceId = linkedRes.id; changed = true; }
           if(linkedRes.linkedLiveRecId !== rec.id){ linkedRes.linkedLiveRecId = rec.id; changed = true; }
+          const remoteUrl = rec.cloudUrl || rec.url || '';
+          if(remoteUrl && !linkedRes.url){ linkedRes.url = remoteUrl; changed = true; }
         }
       }
     }
@@ -1028,14 +1032,22 @@ async function renderMediaViewerStage(){
   const toolbar=document.getElementById('mediaViewerToolbar');
   toolbar.innerHTML='';stage.innerHTML='';
 
-  let mediaSrc=item.url;
-  let fileBlob=null;
-  if(item.blobId){
+  const matchedLiveRec = (state.liveRecordings||[]).find(lr =>
+    (item.linkedLiveRecId && lr.id === item.linkedLiveRecId) ||
+    lr.id === item.id ||
+    (item.blobId && lr.blobId === item.blobId)
+  );
+
+  let mediaSrc = item.url || item.cloudUrl || (matchedLiveRec ? (matchedLiveRec.cloudUrl || matchedLiveRec.url || '') : '');
+  let fileBlob = null;
+  const candidateBlobIds = [...new Set([item.blobId, matchedLiveRec?.blobId].filter(Boolean))];
+  for(const bid of candidateBlobIds){
     try{
-      const data=await idbGet(item.blobId);
+      const data = await idbGet(bid);
       if(data?.blob){
-        fileBlob=data.blob;
-        mediaSrc=URL.createObjectURL(data.blob);
+        fileBlob = data.blob;
+        mediaSrc = URL.createObjectURL(data.blob);
+        break;
       }
     }catch(err){console.error(err)}
   }
@@ -1044,8 +1056,8 @@ async function renderMediaViewerStage(){
     ? `<button class="media-nav-btn prev" onclick="navigateMedia(-1)" title="Önceki">‹</button><button class="media-nav-btn next" onclick="navigateMedia(1)" title="Sonraki">›</button>`
     : '';
 
-  // EĞER DOSYA YEREL BLOB ISE AMA IDB'DEN BULUNAMADIYSA (YEDEKLE TAŞINMIŞSA)
-  if(item.blobId && !fileBlob && !item.url && !item.cloudUrl){
+  // EĞER DOSYA YEREL BLOB ISE AMA IDB'DEN BULUNAMADIYSA VE BULUT/WEB LINKI DE YOKSA
+  if(candidateBlobIds.length > 0 && !fileBlob && !mediaSrc){
     toolbar.innerHTML = `<button class="btn small danger" disabled>Dosya Bulunamadı</button>`;
     stage.innerHTML = `${navBtns}<div style="color:var(--danger);text-align:center;padding:30px;background:var(--surface);border-radius:12px;margin:20px;max-width:500px;line-height:1.5;border:1px solid var(--danger);">
       <div style="font-size:40px;margin-bottom:10px">⚠️</div>
@@ -1077,11 +1089,17 @@ async function renderMediaViewerStage(){
       ? `${navBtns}<div class="media-doc-text">${escapeHtml(textContent)}</div>`
       : `${navBtns}<iframe class="media-frame" src="${mediaSrc}" title="${escapeHtml(item.title)}"></iframe>`;
   }else{
-    const isDirectVideo = Boolean(fileBlob) || /\.(mp4|webm|ogg|mov|m4v)(\?|$)/i.test(mediaSrc);
+    const isDirectVideo = Boolean(fileBlob) || /\.(mp4|webm|ogg|mov|m4v)(\?|$)/i.test(mediaSrc) || /firebasestorage\.googleapis\.com/i.test(mediaSrc);
     const embedSrc = toEmbedUrl(mediaSrc);
     toolbar.innerHTML=`<a class="btn small primary" href="${escapeHtml(item.url || mediaSrc)}" target="_blank" rel="noopener noreferrer">↗ Chrome / Yeni Sekmede Aç</a>${fileBlob?`<a class="btn small" href="${mediaSrc}" download="${escapeHtml(item.title)}.webm">⬇ Videoyu İndir</a>`:''}`;
     if(isDirectVideo){
-      stage.innerHTML=`${navBtns}<video class="media-video" controls autoplay src="${mediaSrc}"></video>`;
+      let knownDur = Number(item.durationSeconds) || 0;
+      if(!knownDur){
+        const matchedLive = (state.liveRecordings||[]).find(lr => lr.id===item.linkedLiveRecId || lr.id===item.id || (item.blobId && lr.blobId===item.blobId));
+        if(matchedLive) knownDur = Number(matchedLive.durationSeconds) || 0;
+      }
+      stage.innerHTML=`${navBtns}<div class="media-video-wrap"><video id="activeMediaVideo" class="media-video" controls preload="metadata" src="${mediaSrc}"></video><div class="media-video-controls"><span id="videoTimeReadout" style="font-variant-numeric:tabular-nums;font-weight:800;font-size:12px;white-space:nowrap">${knownDur>0?`00:00:00 / ${formatDuration(knownDur)} (${(knownDur/60).toFixed(1)} dk)`:'00:00:00 / Hesaplanıyor…'}</span><input id="videoSeekSlider" type="range" min="0" max="${knownDur>0?knownDur:100}" step="0.5" value="0" style="flex:1;min-width:120px;accent-color:var(--primary)"><button type="button" class="btn small" onclick="seekActiveVideoBy(-15)">⏪ -15sn</button><button type="button" class="btn small" onclick="seekActiveVideoBy(15)">⏩ +15sn</button><div style="display:inline-flex;align-items:center;gap:4px"><input id="videoJumpMinuteInput" type="number" min="0" step="0.5" placeholder="dk" style="width:66px;padding:5px 7px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--text);font-size:12px" onkeydown="if(event.key==='Enter'){event.preventDefault();jumpActiveVideoToMinute();}"><button type="button" class="btn small primary" onclick="jumpActiveVideoToMinute()">Git</button></div><select id="videoPlaybackRate" onchange="setActiveVideoRate(this.value)" style="padding:5px 6px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--text);font-size:12px" title="Oynatma hızı"><option value="1">1x</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option><option value="2">2x</option></select></div></div>`;
+      initActiveMediaVideo(knownDur);
     }else{
       stage.innerHTML=`${navBtns}<iframe class="media-frame" src="${embedSrc}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="${escapeHtml(item.title)}"></iframe>`;
     }
@@ -1091,6 +1109,122 @@ async function renderMediaViewerStage(){
 function printCurrentMediaFrame(){
   const frame = document.getElementById('activePdfFrame');
   try{ frame?.contentWindow?.print(); }catch(_){ window.open(frame?.src, '_blank'); }
+}
+
+function initActiveMediaVideo(knownDurationSec = 0){
+  const video = document.getElementById('activeMediaVideo');
+  const slider = document.getElementById('videoSeekSlider');
+  const readout = document.getElementById('videoTimeReadout');
+  if(!video || !slider || !readout) return;
+
+  let resolvedDuration = knownDurationSec > 0 ? knownDurationSec : 0;
+  let isFixingDuration = false;
+  let isScrubbing = false;
+
+  const getEffectiveDuration = () => (Number.isFinite(video.duration) && video.duration > 0) ? video.duration : resolvedDuration;
+
+  const updateUI = () => {
+    if(isFixingDuration) return;
+    const total = getEffectiveDuration();
+    const cur = Number.isFinite(video.currentTime) ? video.currentTime : 0;
+    if(total > 0){
+      slider.max = String(total);
+      if(!isScrubbing) slider.value = String(Math.min(cur, total));
+      readout.textContent = `${formatDuration(cur)} / ${formatDuration(total)} (${(total/60).toFixed(1)} dk)`;
+    }else{
+      readout.textContent = `${formatDuration(cur)} / Hesaplanıyor…`;
+    }
+  };
+
+  video.addEventListener('loadedmetadata', () => {
+    if(Number.isFinite(video.duration) && video.duration > 0){
+      resolvedDuration = video.duration;
+      updateUI();
+      video.play().catch(()=>{});
+      return;
+    }
+    // WebM MediaRecorder kayıtlarında duration Infinity gelir; sonuna atlayıp gerçek süreyi çözdür
+    isFixingDuration = true;
+    const prevMuted = video.muted;
+    video.muted = true;
+    let done = false;
+    const completeFix = () => {
+      if(done) return;
+      done = true;
+      if(Number.isFinite(video.duration) && video.duration > 0){
+        resolvedDuration = video.duration;
+      }
+      isFixingDuration = false;
+      try{ video.currentTime = 0; }catch(_){}
+      video.muted = prevMuted;
+      updateUI();
+      video.play().catch(()=>{});
+    };
+    video.addEventListener('timeupdate', completeFix, { once: true });
+    video.addEventListener('durationchange', () => {
+      if(Number.isFinite(video.duration) && video.duration > 0){
+        resolvedDuration = video.duration;
+        completeFix();
+      }
+    });
+    try{ video.currentTime = 1e101; }catch(_){ completeFix(); }
+    setTimeout(completeFix, 1800);
+  });
+
+  video.addEventListener('timeupdate', updateUI);
+  video.addEventListener('durationchange', () => {
+    if(Number.isFinite(video.duration) && video.duration > 0){
+      resolvedDuration = video.duration;
+    }
+    updateUI();
+  });
+
+  slider.addEventListener('input', () => {
+    isScrubbing = true;
+    const total = getEffectiveDuration();
+    const target = Number(slider.value) || 0;
+    if(total > 0){
+      readout.textContent = `${formatDuration(target)} / ${formatDuration(total)} (${(total/60).toFixed(1)} dk)`;
+    }
+  });
+  slider.addEventListener('change', () => {
+    isScrubbing = false;
+    const target = Number(slider.value) || 0;
+    try{ video.currentTime = target; }catch(_){}
+    updateUI();
+  });
+
+  updateUI();
+}
+
+function seekActiveVideoBy(deltaSec){
+  const video = document.getElementById('activeMediaVideo');
+  if(!video) return;
+  const maxDur = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : Infinity;
+  const next = Math.max(0, Math.min(maxDur, (video.currentTime || 0) + deltaSec));
+  try{ video.currentTime = next; }catch(_){}
+}
+
+function jumpActiveVideoToMinute(){
+  const video = document.getElementById('activeMediaVideo');
+  const input = document.getElementById('videoJumpMinuteInput');
+  if(!video || !input) return;
+  const mins = Number(input.value);
+  if(!Number.isFinite(mins) || mins < 0){
+    toast('Geçerli bir dakika değeri girin (ör. 12 veya 12.5).', 'error');
+    return;
+  }
+  const targetSec = mins * 60;
+  const maxDur = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : Infinity;
+  try{
+    video.currentTime = Math.min(targetSec, maxDur);
+    video.play().catch(()=>{});
+  }catch(_){}
+}
+
+function setActiveVideoRate(rate){
+  const video = document.getElementById('activeMediaVideo');
+  if(video) video.playbackRate = Number(rate) || 1;
 }
 
 function navigateMedia(dir){
@@ -1908,7 +2042,8 @@ async function openLiveRecordingViewer(id){
       kind: 'video',
       title: `${r.lessonLabel} · ${r.title}`,
       url: r.cloudUrl || r.url || '',
-      blobId: r.blobId || ''
+      blobId: r.blobId || '',
+      durationSeconds: Number(r.durationSeconds) || 0
     }],
     currentIndex: 0, zoom: 1, panX: 0, panY: 0, isDragging: false, startX: 0, startY: 0
   };
@@ -2878,6 +3013,15 @@ async function pushLiveRecordingCloud(r){
         const ref = c.storageMod.ref(c.storage, `${APP_ID}/live_recordings/${r.id}.webm`);
         await c.storageMod.uploadBytes(ref, data.blob);
         r.cloudUrl = await c.storageMod.getDownloadURL(ref);
+        if(r.lessonId){
+          const lesson = state.tajweedLessons.find(l => l.id === r.lessonId);
+          const linkedRes = lesson?.resources?.find(res => res.id === r.linkedResourceId || res.linkedLiveRecId === r.id || (r.blobId && res.blobId === r.blobId));
+          if(linkedRes){
+            linkedRes.url = r.cloudUrl;
+            lesson.updatedAt = nowIso();
+            pushTajweedCloud(lesson).catch(console.error);
+          }
+        }
         persist();
       }
     }catch(err){
