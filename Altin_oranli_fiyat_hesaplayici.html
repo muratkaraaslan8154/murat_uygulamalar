@@ -1,59 +1,127 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="tr" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Altın Oranlı Fiyat & Kuyumcu Hesaplayıcı</title>
+  <title>Altın Kasa & Kuyumcu Hesaplayıcı</title>
+
+  <!-- Resmi Firebase Compat SDK (Sadece bulut senkronizasyonu için) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
   <style>
     /* ==========================================================================
-       TASARIM SİSTEMİ (AÇIK & SICAK FİNANSAL TEMA)
+       1. TASARIM SİSTEMİ & TEMA DEĞİŞKENLERİ (AÇIK & KOYU TEMA)
        ========================================================================== */
     :root {
-      --bg-page: #f7f5f0;
+      --bg-page: #f6f4ef;
+      --bg-sidebar: #ffffff;
       --bg-card: #ffffff;
       --bg-subtle: #faf8f4;
       --bg-input: #ffffff;
       --bg-input-focus: #fffdf7;
+      --bg-hover: #f1efe9;
 
-      --text-primary: #1e293b;
-      --text-secondary: #475569;
-      --text-muted: #64748b;
-      --text-faint: #94a3b8;
+      --text-primary: #182230;
+      --text-secondary: #475467;
+      --text-muted: #667085;
+      --text-faint: #98a2b3;
 
-      --gold-dark: #9a6b0c;
+      --gold-dark: #8c5e0a;
       --gold-primary: #b48216;
       --gold-bright: #d4a017;
       --gold-soft: #fef9eb;
       --gold-border: #ead7a7;
 
-      --mode-free-text: #0f766e;
-      --mode-free-bg: #f0fdfa;
-      --mode-free-border: #99f6e4;
+      --teal-text: #0f766e;
+      --teal-bg: #f0fdfa;
+      --teal-border: #99f6e4;
 
-      --border-light: #e2e8f0;
-      --border-strong: #cbd5e1;
+      --success: #15803d;
+      --success-bg: #f0fdf4;
+      --success-border: #bbf7d0;
 
       --danger: #dc2626;
       --danger-bg: #fef2f2;
       --danger-border: #fecaca;
 
-      --success: #15803d;
-      --success-bg: #f0fdf4;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --warn-border: #fde68a;
+
+      --border-light: #e4e7ec;
+      --border-strong: #d0d5dd;
+
+      --summary-bg: linear-gradient(135deg, #182230 0%, #0f172a 100%);
+      --summary-text: #ffffff;
+      --summary-gold: #f3d27a;
+
+      --sidebar-width: 264px;
+      --sidebar-collapsed: 74px;
+      --topbar-height: 58px;
 
       --radius-sm: 8px;
       --radius-md: 12px;
       --radius-lg: 16px;
-      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
-      --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.06);
+      --shadow-sm: 0 1px 3px rgba(16, 24, 40, 0.06);
+      --shadow-md: 0 8px 24px rgba(16, 24, 40, 0.08);
+      --shadow-lg: 0 20px 48px rgba(16, 24, 40, 0.18);
       --transition: 0.18s ease;
     }
 
-    *,
-    *::before,
-    *::after {
+    [data-theme="dark"] {
+      --bg-page: #0f1115;
+      --bg-sidebar: #161920;
+      --bg-card: #1a1e26;
+      --bg-subtle: #212630;
+      --bg-input: #14171d;
+      --bg-input-focus: #191d25;
+      --bg-hover: #252b37;
+
+      --text-primary: #f2f4f7;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --text-faint: #64748b;
+
+      --gold-dark: #f3d27a;
+      --gold-primary: #d4a017;
+      --gold-bright: #eab308;
+      --gold-soft: rgba(212, 160, 23, 0.14);
+      --gold-border: rgba(212, 160, 23, 0.35);
+
+      --teal-text: #5eead4;
+      --teal-bg: rgba(20, 184, 166, 0.14);
+      --teal-border: rgba(94, 234, 212, 0.32);
+
+      --success: #4ade80;
+      --success-bg: rgba(34, 197, 94, 0.14);
+      --success-border: rgba(74, 222, 128, 0.3);
+
+      --danger: #f87171;
+      --danger-bg: rgba(239, 68, 68, 0.14);
+      --danger-border: rgba(248, 113, 113, 0.3);
+
+      --warn: #fbbf24;
+      --warn-bg: rgba(245, 158, 11, 0.14);
+      --warn-border: rgba(251, 191, 36, 0.3);
+
+      --border-light: #2a303c;
+      --border-strong: #3a4252;
+
+      --summary-bg: linear-gradient(135deg, #1f2430 0%, #14171f 100%);
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+
+    *, *::before, *::after {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
+    }
+
+    html, body {
+      height: 100%;
     }
 
     body {
@@ -61,9 +129,8 @@
       background-color: var(--bg-page);
       color: var(--text-primary);
       line-height: 1.5;
-      min-height: 100vh;
-      padding: 20px 16px 48px;
       -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
     }
 
     .num {
@@ -75,112 +142,415 @@
       outline-offset: 2px;
     }
 
-    .container {
+    /* ==========================================================================
+       2. UYGULAMA İSKELETİ (SIDEBAR + MAIN WORKSPACE)
+       ========================================================================== */
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* Mobil Üst Bar */
+    .mobile-topbar {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: var(--topbar-height);
+      background: var(--bg-sidebar);
+      border-bottom: 1px solid var(--border-light);
+      padding: 0 14px;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 900;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .mobile-topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .mobile-brand {
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .mobile-brand span {
+      color: var(--gold-primary);
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-light);
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 1.1rem;
+      transition: background var(--transition), border-color var(--transition);
+    }
+
+    .icon-btn:hover {
+      background: var(--bg-hover);
+      border-color: var(--gold-border);
+    }
+
+    /* Sidebar Backdrop (Mobil) */
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(2px);
+      z-index: 950;
+    }
+
+    .sidebar-backdrop.open {
+      display: block;
+    }
+
+    /* Yan Panel (Sidebar) */
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: var(--sidebar-width);
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border-light);
+      display: flex;
+      flex-direction: column;
+      z-index: 1000;
+      transition: width var(--transition), transform var(--transition);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .sidebar-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 14px;
+      border-bottom: 1px solid var(--border-light);
+      min-height: 64px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .brand-logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #d4a017 0%, #9a6b0c 100%);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 1.05rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(180, 130, 22, 0.35);
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.2;
+    }
+
+    .brand-title {
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .brand-sub {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .sidebar-nav {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
       width: 100%;
-      max-width: 980px;
+      padding: 10px 12px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      white-space: nowrap;
+      overflow: hidden;
+      transition: background var(--transition), color var(--transition), border-color var(--transition);
+    }
+
+    .nav-item:hover {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+    }
+
+    .nav-item.active {
+      background: var(--gold-soft);
+      color: var(--gold-dark);
+      border-color: var(--gold-border);
+      font-weight: 700;
+    }
+
+    .nav-icon {
+      font-size: 1.12rem;
+      width: 24px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .nav-badge {
+      margin-left: auto;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      border: 1px solid var(--border-light);
+    }
+
+    /* Yan Panel Alt Hızlı Araçlar */
+    .sidebar-footer {
+      padding: 12px 10px;
+      border-top: 1px solid var(--border-light);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: var(--bg-subtle);
+    }
+
+    .privacy-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      transition: all var(--transition);
+    }
+
+    .privacy-btn.is-locked {
+      background: var(--warn-bg);
+      color: var(--warn);
+      border-color: var(--warn-border);
+    }
+
+    .privacy-btn.is-unlocked {
+      background: var(--success-bg);
+      color: var(--success);
+      border-color: var(--success-border);
+    }
+
+    .cloud-status-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-light);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      transition: all var(--transition);
+    }
+
+    .cloud-status-btn:hover {
+      border-color: var(--gold-border);
+      color: var(--text-primary);
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: var(--text-faint);
+    }
+
+    .status-dot.connected { background: var(--success); box-shadow: 0 0 0 3px var(--success-bg); }
+    .status-dot.syncing { background: var(--gold-bright); animation: pulse 1.2s infinite; }
+    .status-dot.error { background: var(--danger); }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    .footer-quick-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .quick-toggle-btn {
+      flex: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-light);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      transition: all var(--transition);
+    }
+
+    .quick-toggle-btn:hover {
+      border-color: var(--gold-border);
+      color: var(--text-primary);
+    }
+
+    .quick-toggle-btn.active {
+      background: var(--gold-soft);
+      color: var(--gold-dark);
+      border-color: var(--gold-border);
+    }
+
+    /* Daraltılmış Sidebar (Masaüstü) */
+    body.sidebar-collapsed .sidebar {
+      width: var(--sidebar-collapsed);
+    }
+
+    body.sidebar-collapsed .brand-text,
+    body.sidebar-collapsed .nav-label,
+    body.sidebar-collapsed .nav-badge,
+    body.sidebar-collapsed .footer-label {
+      display: none;
+    }
+
+    body.sidebar-collapsed .sidebar-header {
+      justify-content: center;
+      padding: 16px 8px;
+    }
+
+    body.sidebar-collapsed .brand {
+      display: none;
+    }
+
+    body.sidebar-collapsed .nav-item,
+    body.sidebar-collapsed .privacy-btn,
+    body.sidebar-collapsed .cloud-status-btn {
+      justify-content: center;
+      padding-left: 0;
+      padding-right: 0;
+    }
+
+    body.sidebar-collapsed .footer-quick-row {
+      flex-direction: column;
+    }
+
+    body.sidebar-collapsed .main-content {
+      margin-left: var(--sidebar-collapsed);
+    }
+
+    /* Ana Çalışma Alanı */
+    .main-content {
+      flex: 1;
+      margin-left: var(--sidebar-width);
+      padding: 22px 26px 56px;
+      transition: margin-left var(--transition);
+      min-width: 0;
+    }
+
+    .workspace-inner {
+      max-width: 1080px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
       gap: 18px;
     }
 
-    /* ==========================================================================
-       ÜST BAŞLIK
-       ========================================================================== */
-    .app-header {
+    .tab-view {
+      display: none;
+      flex-direction: column;
+      gap: 18px;
+      animation: fadeIn 0.16s ease;
+    }
+
+    .tab-view.active {
       display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 4px 2px;
     }
 
-    .app-header h1 {
-      font-size: clamp(1.35rem, 3.2vw, 1.85rem);
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      color: var(--text-primary);
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(3px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
-    .app-header h1 span {
-      color: var(--gold-primary);
-    }
-
-    .app-subtitle {
-      font-size: 0.9rem;
-      color: var(--text-secondary);
-    }
-
-    /* ==========================================================================
-       GENEL TOPLAM ÖZET KARTI
-       ========================================================================== */
-    .summary-card {
-      background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
-      color: #ffffff;
-      border-radius: var(--radius-lg);
-      padding: 22px 24px;
-      box-shadow: var(--shadow-md);
-      border: 1px solid rgba(212, 160, 23, 0.35);
+    /* Sayfa Başlığı */
+    .view-header {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
-    }
-
-    .summary-main {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .summary-label {
-      font-size: 0.82rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: #f3d27a;
-    }
-
-    .summary-total {
-      font-size: clamp(2rem, 5.5vw, 2.85rem);
-      font-weight: 800;
-      letter-spacing: -0.025em;
-      line-height: 1.15;
-      color: #ffffff;
-    }
-
-    .summary-meta {
-      display: flex;
-      flex-wrap: wrap;
       gap: 10px;
     }
 
-    .summary-pill {
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: var(--radius-md);
-      padding: 10px 14px;
-      min-width: 145px;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
+    .view-title {
+      font-size: clamp(1.3rem, 2.6vw, 1.65rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
     }
 
-    .summary-pill-label {
-      font-size: 0.75rem;
-      color: #cbd5e1;
+    .view-title span {
+      color: var(--gold-primary);
     }
 
-    .summary-pill-value {
-      font-size: 1.05rem;
-      font-weight: 700;
-      color: #f8fafc;
+    .view-subtitle {
+      font-size: 0.88rem;
+      color: var(--text-muted);
     }
 
     /* ==========================================================================
-       GENEL KART STİLİ
+       3. ORTAK BİLEŞENLER (KARTLAR, BUTONLAR, İNPUTLAR, ROZETLER)
        ========================================================================== */
     .card {
       background: var(--bg-card);
@@ -190,38 +560,297 @@
       box-shadow: var(--shadow-sm);
     }
 
-    /* ==========================================================================
-       MOD ANAHTARI (OTOMATİK ORANLAMA / KUYUMCU MODU)
-       ========================================================================== */
-    .mode-card {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      transition: border-color var(--transition), background-color var(--transition);
-    }
-
-    .mode-card.is-ratio {
-      border-color: var(--gold-border);
-      background: linear-gradient(to right, var(--gold-soft), #ffffff 40%);
-    }
-
-    .mode-card.is-free {
-      border-color: var(--mode-free-border);
-      background: linear-gradient(to right, var(--mode-free-bg), #ffffff 40%);
-    }
-
-    .mode-top {
+    .card-header {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 1.02rem;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 9px 15px;
+      border-radius: var(--radius-sm);
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all var(--transition);
+      white-space: nowrap;
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 0.78rem;
+    }
+
+    .btn-primary {
+      background: var(--gold-primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: #9a6b0c;
+    }
+
+    .btn-secondary {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg-hover);
+      border-color: var(--gold-border);
+    }
+
+    .btn-danger {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border-color: var(--danger-border);
+    }
+
+    .btn-danger:hover {
+      background: var(--danger);
+      color: #ffffff;
+    }
+
+    .btn-success {
+      background: var(--success-bg);
+      color: var(--success);
+      border-color: var(--success-border);
+    }
+
+    .btn-success:hover {
+      background: var(--success);
+      color: #ffffff;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .badge-gold { background: var(--gold-soft); color: var(--gold-dark); border-color: var(--gold-border); }
+    .badge-teal { background: var(--teal-bg); color: var(--teal-text); border-color: var(--teal-border); }
+    .badge-success { background: var(--success-bg); color: var(--success); border-color: var(--success-border); }
+    .badge-danger { background: var(--danger-bg); color: var(--danger); border-color: var(--danger-border); }
+    .badge-warn { background: var(--warn-bg); color: var(--warn); border-color: var(--warn-border); }
+
+    .form-input, .form-select, .form-textarea {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      font-size: 0.94rem;
+      font-weight: 600;
+      padding: 9px 12px;
+      transition: border-color var(--transition), box-shadow var(--transition);
+      font-family: inherit;
+    }
+
+    .form-textarea {
+      min-height: 110px;
+      resize: vertical;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.82rem;
+    }
+
+    .form-input:focus, .form-select:focus, .form-textarea:focus {
+      outline: none;
+      border-color: var(--gold-primary);
+      background: var(--bg-input-focus);
+      box-shadow: 0 0 0 3px rgba(212, 160, 23, 0.16);
+    }
+
+    .form-input.is-invalid {
+      border-color: var(--danger);
+      background: var(--danger-bg);
+    }
+
+    .form-label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      margin-bottom: 5px;
+    }
+
+    /* Segmented Control */
+    .segmented {
+      display: inline-flex;
+      background: var(--bg-page);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-sm);
+      padding: 3px;
+      gap: 3px;
+      flex-wrap: wrap;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+
+    .seg-btn:hover {
+      color: var(--text-primary);
+      background: var(--bg-hover);
+    }
+
+    .seg-btn[aria-pressed="true"] {
+      background: var(--gold-primary);
+      color: #ffffff;
+    }
+
+    /* ==========================================================================
+       4. ÖZET KARTI (GENEL TOPLAM + DÖVİZ + İŞÇİLİK)
+       ========================================================================== */
+    .summary-card {
+      background: var(--summary-bg);
+      color: var(--summary-text);
+      border-radius: var(--radius-lg);
+      padding: 20px 24px;
+      box-shadow: var(--shadow-md);
+      border: 1px solid rgba(212, 160, 23, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .summary-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .summary-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--summary-gold);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .summary-total {
+      font-size: clamp(1.9rem, 4.8vw, 2.75rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+      margin-top: 4px;
+    }
+
+    .summary-fx-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 8px;
+      font-size: 0.88rem;
+      color: #cbd5e1;
+      font-weight: 600;
+    }
+
+    .fx-chip {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 4px 10px;
+      border-radius: 999px;
+      color: #f8fafc;
+    }
+
+    .summary-pills {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      padding-top: 14px;
+    }
+
+    .summary-pill {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      border-radius: var(--radius-md);
+      padding: 9px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .summary-pill-label {
+      font-size: 0.72rem;
+      color: #94a3b8;
+    }
+
+    .summary-pill-value {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    /* ==========================================================================
+       5. KONTROL ÇUBUĞU (ALIŞ/SATIŞ + İŞÇİLİK + OTOMATİK ORANLAMA)
+       ========================================================================== */
+    .controls-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .control-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 15px 18px;
+      display: flex;
+      flex-direction: column;
       gap: 12px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .control-box.is-ratio {
+      border-color: var(--gold-border);
+      background: linear-gradient(to right, var(--gold-soft), var(--bg-card) 45%);
+    }
+
+    .control-box.is-free {
+      border-color: var(--teal-border);
+      background: linear-gradient(to right, var(--teal-bg), var(--bg-card) 45%);
     }
 
     .switch-label {
       display: inline-flex;
       align-items: center;
-      gap: 12px;
+      gap: 11px;
       cursor: pointer;
       user-select: none;
     }
@@ -235,10 +864,10 @@
 
     .switch-track {
       position: relative;
-      width: 48px;
-      height: 26px;
+      width: 46px;
+      height: 25px;
       border-radius: 999px;
-      background: #cbd5e1;
+      background: var(--border-strong);
       transition: background var(--transition);
       flex-shrink: 0;
     }
@@ -248,8 +877,8 @@
       position: absolute;
       top: 3px;
       left: 3px;
-      width: 20px;
-      height: 20px;
+      width: 19px;
+      height: 19px;
       border-radius: 50%;
       background: #ffffff;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
@@ -261,130 +890,39 @@
     }
 
     .switch-input:checked + .switch-track::after {
-      transform: translateX(22px);
+      transform: translateX(21px);
     }
 
-    .switch-input:focus-visible + .switch-track {
-      outline: 2px solid var(--gold-bright);
-      outline-offset: 2px;
-    }
-
-    .switch-title {
-      font-size: 1rem;
-      font-weight: 700;
-      color: var(--text-primary);
-    }
-
-    .mode-badges {
+    .adj-row {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 8px;
     }
 
-    .mode-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 0.78rem;
-      font-weight: 700;
-      padding: 5px 11px;
-      border-radius: 999px;
-      border: 1px solid transparent;
-    }
-
-    .mode-badge.ratio {
-      background: var(--gold-soft);
-      color: var(--gold-dark);
-      border-color: var(--gold-border);
-    }
-
-    .mode-badge.free {
-      background: var(--mode-free-bg);
-      color: var(--mode-free-text);
-      border-color: var(--mode-free-border);
-    }
-
-    .mode-desc {
+    .adj-row .form-input {
+      width: 110px;
+      padding: 6px 10px;
       font-size: 0.88rem;
-      color: var(--text-secondary);
-      line-height: 1.45;
-    }
-
-    .mode-controls {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding-top: 12px;
-      border-top: 1px solid var(--border-light);
-    }
-
-    /* Yuvarlama Butonları */
-    .rounding-group {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .rounding-label {
-      font-size: 0.82rem;
-      font-weight: 600;
-      color: var(--text-muted);
-    }
-
-    .segmented {
-      display: inline-flex;
-      background: var(--bg-page);
-      border: 1px solid var(--border-light);
-      border-radius: var(--radius-sm);
-      padding: 3px;
-      gap: 3px;
-    }
-
-    .seg-btn {
-      border: none;
-      background: transparent;
-      color: var(--text-secondary);
-      font-size: 0.8rem;
-      font-weight: 600;
-      padding: 6px 11px;
-      border-radius: 6px;
-      cursor: pointer;
-      transition: background var(--transition), color var(--transition);
-    }
-
-    .seg-btn:hover {
-      color: var(--text-primary);
-      background: rgba(15, 23, 42, 0.04);
-    }
-
-    .seg-btn[aria-pressed="true"] {
-      background: var(--gold-primary);
-      color: #ffffff;
     }
 
     /* ==========================================================================
-       HESAPLAMA TABLOSU / KART LİSTESİ
+       6. ALTIN HESAPLAMA TABLOSU
        ========================================================================== */
     .table-header {
       display: grid;
-      grid-template-columns: 1.35fr 1.15fr 1.15fr 1.1fr;
-      gap: 14px;
-      padding: 0 12px 10px;
+      grid-template-columns: 1.45fr 1.15fr 1.25fr 1.05fr;
+      gap: 12px;
+      padding: 0 10px 10px;
       border-bottom: 2px solid var(--border-light);
-      font-size: 0.78rem;
+      font-size: 0.75rem;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.05em;
       color: var(--text-muted);
     }
 
-    .table-header .align-right {
-      text-align: right;
-    }
+    .table-header .align-right { text-align: right; }
 
     .gold-rows {
       display: flex;
@@ -393,26 +931,32 @@
 
     .gold-row {
       display: grid;
-      grid-template-columns: 1.35fr 1.15fr 1.15fr 1.1fr;
-      gap: 14px;
+      grid-template-columns: 1.45fr 1.15fr 1.25fr 1.05fr;
+      gap: 12px;
       align-items: center;
-      padding: 14px 12px;
+      padding: 13px 10px;
       border-bottom: 1px solid var(--border-light);
-      transition: background-color var(--transition);
+      transition: background var(--transition);
     }
 
-    .gold-row:last-child {
-      border-bottom: none;
+    .gold-row:last-child { border-bottom: none; }
+    .gold-row:hover { background: var(--bg-subtle); }
+
+    body.compact-mode .gold-row {
+      padding: 8px 8px;
+      gap: 8px;
     }
 
-    .gold-row:hover {
-      background-color: var(--bg-subtle);
+    body.compact-mode .num-input {
+      padding-top: 6px;
+      padding-bottom: 6px;
+      font-size: 0.9rem;
     }
 
     .gold-info {
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 3px;
     }
 
     .gold-title-line {
@@ -423,36 +967,34 @@
     }
 
     .gold-name {
-      font-size: 1rem;
+      font-size: 0.96rem;
       font-weight: 700;
-      color: var(--text-primary);
-    }
-
-    .source-tag {
-      font-size: 0.68rem;
-      font-weight: 700;
-      color: var(--gold-dark);
-      background: var(--gold-soft);
-      border: 1px solid var(--gold-border);
-      padding: 2px 7px;
-      border-radius: 999px;
-      display: inline-block;
-    }
-
-    .source-tag.hidden {
-      display: none;
     }
 
     .gold-base-hint {
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       color: var(--text-muted);
     }
 
-    /* Giriş Kutuları */
+    .radar-badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      margin-top: 4px;
+      width: fit-content;
+    }
+
+    .radar-badge.good { background: var(--success-bg); color: var(--success); border: 1px solid var(--success-border); }
+    .radar-badge.bad { background: var(--danger-bg); color: var(--danger); border: 1px solid var(--danger-border); }
+    .radar-badge.hidden { display: none; }
+
     .field-mobile-label {
       display: none;
-      font-size: 0.74rem;
-      font-weight: 600;
+      font-size: 0.72rem;
+      font-weight: 700;
       color: var(--text-muted);
       margin-bottom: 4px;
     }
@@ -464,25 +1006,30 @@
     }
 
     .step-btn {
-      width: 34px;
+      width: 32px;
       flex-shrink: 0;
       border: 1px solid var(--border-strong);
       background: var(--bg-subtle);
       color: var(--text-primary);
-      font-size: 1.05rem;
+      font-size: 1rem;
       font-weight: 700;
       border-radius: var(--radius-sm);
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      transition: background var(--transition), border-color var(--transition);
+      transition: all var(--transition);
     }
 
-    .step-btn:hover {
+    .step-btn:hover:not(:disabled) {
       background: var(--gold-soft);
       border-color: var(--gold-bright);
       color: var(--gold-dark);
+    }
+
+    .step-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
     }
 
     .input-box {
@@ -498,20 +1045,13 @@
       border: 1.5px solid var(--border-strong);
       border-radius: var(--radius-sm);
       color: var(--text-primary);
-      font-size: 1rem;
+      font-size: 0.96rem;
       font-weight: 700;
-      padding: 9px 44px 9px 11px;
-      transition: border-color var(--transition), box-shadow var(--transition), background var(--transition);
+      padding: 8px 42px 8px 10px;
+      transition: all var(--transition);
     }
 
-    .num-input.qty-input {
-      padding-right: 48px;
-    }
-
-    .num-input.price-input {
-      padding-right: 34px;
-    }
-
+    .num-input.price-input { padding-right: 32px; }
     .num-input:focus {
       outline: none;
       border-color: var(--gold-primary);
@@ -519,21 +1059,29 @@
       box-shadow: 0 0 0 3px rgba(212, 160, 23, 0.16);
     }
 
-    .num-input.is-invalid {
-      border-color: var(--danger);
-      background: var(--danger-bg);
+    .num-input.is-auto-calc {
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      border-style: dashed;
+      cursor: not-allowed;
+    }
+
+    .num-input.is-masked {
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      cursor: pointer;
+      letter-spacing: 0.12em;
     }
 
     .input-unit {
       position: absolute;
-      right: 10px;
-      font-size: 0.78rem;
-      font-weight: 600;
+      right: 9px;
+      font-size: 0.74rem;
+      font-weight: 700;
       color: var(--text-muted);
       pointer-events: none;
     }
 
-    /* Satır Toplamı */
     .row-total-wrap {
       text-align: right;
       display: flex;
@@ -543,10 +1091,9 @@
     }
 
     .row-total {
-      font-size: 1.12rem;
+      font-size: 1.06rem;
       font-weight: 800;
       color: var(--gold-dark);
-      transition: color var(--transition);
     }
 
     .row-total.is-zero {
@@ -554,246 +1101,332 @@
       font-weight: 600;
     }
 
-    /* Uyarı Şeridi */
-    .validation-banner {
-      display: none;
-      margin-top: 12px;
-      padding: 10px 14px;
-      border-radius: var(--radius-sm);
-      background: var(--danger-bg);
-      border: 1px solid var(--danger-border);
-      color: var(--danger);
-      font-size: 0.86rem;
-      font-weight: 600;
-    }
-
-    .validation-banner.visible {
-      display: block;
-    }
-
-    /* ==========================================================================
-       YARDIMCI DÜĞMELER
-       ========================================================================== */
     .actions-bar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 10px;
-      margin-top: 16px;
-      padding-top: 16px;
+      gap: 8px;
+      margin-top: 14px;
+      padding-top: 14px;
       border-top: 1px solid var(--border-light);
-    }
-
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 7px;
-      padding: 10px 16px;
-      border-radius: var(--radius-sm);
-      font-size: 0.88rem;
-      font-weight: 600;
-      cursor: pointer;
-      border: 1px solid transparent;
-      transition: background var(--transition), border-color var(--transition), transform 0.1s ease;
-    }
-
-    .btn:active {
-      transform: scale(0.98);
-    }
-
-    .btn-primary {
-      background: var(--gold-primary);
-      color: #ffffff;
-    }
-
-    .btn-primary:hover {
-      background: var(--gold-dark);
-    }
-
-    .btn-secondary {
-      background: var(--bg-subtle);
-      color: var(--text-primary);
-      border-color: var(--border-strong);
-    }
-
-    .btn-secondary:hover {
-      background: #f1ede4;
-      border-color: var(--gold-primary);
-    }
-
-    .btn-sm {
-      padding: 6px 12px;
-      font-size: 0.8rem;
-    }
-
-    .feedback-toast {
-      font-size: 0.85rem;
-      font-weight: 600;
-      color: var(--success);
-      opacity: 0;
-      transition: opacity var(--transition);
-    }
-
-    .feedback-toast.visible {
-      opacity: 1;
     }
 
     /* ==========================================================================
-       BAZ FİYATLARI DÜZENLE (<details>)
+       7. CANLI BAZ REFERANS PANELİ
        ========================================================================== */
-    details.base-panel {
-      background: var(--bg-card);
-      border: 1px solid var(--border-light);
-      border-radius: var(--radius-lg);
-      box-shadow: var(--shadow-sm);
-      overflow: hidden;
-    }
-
-    details.base-panel summary {
-      padding: 16px 20px;
-      font-size: 0.95rem;
-      font-weight: 700;
-      color: var(--text-primary);
-      cursor: pointer;
-      list-style: none;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      user-select: none;
-    }
-
-    details.base-panel summary::-webkit-details-marker {
-      display: none;
-    }
-
-    details.base-panel summary:hover {
-      background: var(--bg-subtle);
-    }
-
-    .chevron {
-      width: 18px;
-      height: 18px;
-      color: var(--gold-primary);
-      transition: transform var(--transition);
-    }
-
-    details.base-panel[open] .chevron {
-      transform: rotate(180deg);
-    }
-
-    .base-panel-body {
-      padding: 16px 20px 20px;
-      border-top: 1px solid var(--border-light);
-    }
-
-    .base-panel-desc {
-      font-size: 0.85rem;
-      color: var(--text-secondary);
-      margin-bottom: 14px;
-    }
-
     .base-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
-      gap: 12px;
-      margin-bottom: 14px;
+      grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+      gap: 10px;
     }
 
     .base-field {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
       display: flex;
       flex-direction: column;
       gap: 5px;
     }
 
     .base-field label {
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: 700;
       color: var(--text-secondary);
     }
 
-    .base-field input {
-      width: 100%;
-      padding: 9px 10px;
-      border-radius: var(--radius-sm);
-      border: 1.5px solid var(--border-strong);
-      font-size: 0.95rem;
+    .ratio-chip {
+      font-size: 0.72rem;
       font-weight: 700;
-      color: var(--text-primary);
-    }
-
-    .base-field input:focus {
-      outline: none;
-      border-color: var(--gold-primary);
-    }
-
-    .base-status {
-      margin-top: 10px;
-      font-size: 0.84rem;
-      font-weight: 600;
-      min-height: 20px;
-    }
-
-    .base-status.success {
-      color: var(--success);
-    }
-
-    .base-status.error {
-      color: var(--danger);
+      color: var(--gold-dark);
+      background: var(--gold-soft);
+      border: 1px solid var(--gold-border);
+      border-radius: 6px;
+      padding: 2px 7px;
+      width: fit-content;
     }
 
     /* ==========================================================================
-       MOBİL UYUMLULUK (<= 640px)
+       8. DİĞER SEKMELER (KIYASLA, BÜTÇE, MALİYET, GEÇMİŞ, BULUT, AYARLAR)
        ========================================================================== */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 14px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    .stat-card {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .stat-card.positive { border-color: var(--success-border); background: var(--success-bg); }
+    .stat-card.negative { border-color: var(--danger-border); background: var(--danger-bg); }
+
+    .stat-label { font-size: 0.78rem; font-weight: 700; color: var(--text-muted); }
+    .stat-value { font-size: 1.35rem; font-weight: 800; color: var(--text-primary); }
+    .stat-card.positive .stat-value { color: var(--success); }
+    .stat-card.negative .stat-value { color: var(--danger); }
+
+    .quote-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+    }
+
+    .quote-card.best {
+      border-color: var(--success);
+      box-shadow: 0 0 0 2px var(--success-bg);
+    }
+
+    .data-table-wrap {
+      overflow-x: auto;
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    .data-table th, .data-table td {
+      padding: 10px 10px;
+      border-bottom: 1px solid var(--border-light);
+      text-align: left;
+    }
+
+    .data-table th {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .data-table .align-right { text-align: right; }
+
+    .template-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .chip-btn {
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--gold-border);
+      background: var(--gold-soft);
+      color: var(--gold-dark);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+
+    .chip-btn:hover {
+      background: var(--gold-primary);
+      color: #ffffff;
+    }
+
+    details.guide-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      margin-top: 12px;
+    }
+
+    details.guide-box summary {
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.88rem;
+      color: var(--gold-dark);
+    }
+
+    details.guide-box pre {
+      margin-top: 8px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      font-size: 0.78rem;
+      overflow-x: auto;
+      color: var(--text-primary);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 32px 16px;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    /* ==========================================================================
+       9. MODAL & TOAST BİLDİRİMLERİ
+       ========================================================================== */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(3px);
+      z-index: 2000;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 420px;
+      padding: 22px;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-title {
+      font-size: 1.08rem;
+      font-weight: 800;
+    }
+
+    .password-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .password-wrap .form-input {
+      padding-right: 42px;
+    }
+
+    .eye-btn {
+      position: absolute;
+      right: 8px;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      font-size: 1rem;
+      color: var(--text-muted);
+      padding: 4px;
+    }
+
+    .modal-error {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--danger);
+      min-height: 18px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .toast-container {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 3000;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: #182230;
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 0.86rem;
+      font-weight: 700;
+      box-shadow: var(--shadow-md);
+      border-left: 4px solid var(--gold-bright);
+      animation: slideUp 0.2s ease;
+    }
+
+    .toast.success { border-left-color: #22c55e; }
+    .toast.error { border-left-color: #ef4444; }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ==========================================================================
+       10. MOBİL UYUMLULUK
+       ========================================================================== */
+    @media (max-width: 900px) {
+      .mobile-topbar { display: flex; }
+      .sidebar {
+        transform: translateX(-100%);
+        width: 270px !important;
+      }
+      .sidebar.mobile-open {
+        transform: translateX(0);
+      }
+      .main-content {
+        margin-left: 0 !important;
+        padding: calc(var(--topbar-height) + 14px) 12px 44px;
+      }
+      .controls-grid {
+        grid-template-columns: 1fr;
+      }
+      #btn-collapse-sidebar { display: none; }
+    }
+
     @media (max-width: 680px) {
-      body {
-        padding: 14px 12px 40px;
-      }
-
-      .summary-card {
-        padding: 18px;
-      }
-
-      .summary-meta {
-        width: 100%;
-      }
-
-      .summary-pill {
-        flex: 1;
-        min-width: 130px;
-      }
-
-      .table-header {
-        display: none;
-      }
-
-      .gold-rows {
-        gap: 12px;
-      }
-
+      .table-header { display: none; }
+      .gold-rows { gap: 10px; }
       .gold-row {
         grid-template-columns: 1fr 1fr;
-        gap: 12px;
-        padding: 14px;
         border: 1px solid var(--border-light);
         border-radius: var(--radius-md);
         background: var(--bg-subtle);
+        padding: 12px;
       }
-
-      .gold-row:last-child {
-        border-bottom: 1px solid var(--border-light);
-      }
-
+      .gold-row:last-child { border-bottom: 1px solid var(--border-light); }
       .gold-info {
         grid-column: 1 / -1;
         padding-bottom: 6px;
         border-bottom: 1px dashed var(--border-strong);
       }
-
-      .field-mobile-label {
-        display: block;
-      }
-
+      .field-mobile-label { display: block; }
       .row-total-wrap {
         grid-column: 1 / -1;
         flex-direction: row;
@@ -801,287 +1434,838 @@
         align-items: center;
         padding-top: 8px;
         border-top: 1px solid var(--border-light);
-        text-align: left;
       }
+      .row-total-wrap .field-mobile-label { margin-bottom: 0; }
+    }
 
-      .row-total-wrap .field-mobile-label {
-        margin-bottom: 0;
-        font-size: 0.82rem;
+    /* ==========================================================================
+       11. YAZDIRMA / PDF FİŞ STİLİ
+       ========================================================================== */
+    @media print {
+      body { background: #ffffff !important; color: #000000 !important; }
+      .sidebar, .mobile-topbar, .sidebar-backdrop, .actions-bar, .controls-grid,
+      .modal-overlay, .toast-container, .no-print {
+        display: none !important;
       }
-
-      .num-input {
-        padding-top: 11px;
-        padding-bottom: 11px;
-        font-size: 1rem;
+      .main-content { margin-left: 0 !important; padding: 0 !important; }
+      .card, .summary-card {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+        background: #ffffff !important;
+        color: #000000 !important;
       }
-
-      .step-btn {
-        width: 38px;
-      }
-
-      .actions-bar .btn {
-        flex: 1;
-        min-width: 140px;
+      .summary-label, .summary-pill-label, .summary-pill-value, .summary-fx-row, .fx-chip {
+        color: #000000 !important;
+        border-color: #cbd5e1 !important;
       }
     }
   </style>
 </head>
 <body>
-  <main class="container">
-    <!-- Başlık -->
-    <header class="app-header">
-      <h1>Altın Oranlı Fiyat <span>&amp; Kuyumcu Hesaplayıcı</span></h1>
-      <p class="app-subtitle">Gram ve adetlerinizi girin, ister oranlı ister kuyumcu fiyatıyla anında toplam hesaplayın.</p>
-    </header>
+  <!-- Mobil Üst Bar -->
+  <header class="mobile-topbar">
+    <div class="mobile-topbar-left">
+      <button type="button" class="icon-btn" id="btn-mobile-menu" aria-label="Menüyü Aç">☰</button>
+      <div class="mobile-brand">Altın <span>Kasa</span></div>
+    </div>
+    <div style="display:flex; gap:6px;">
+      <button type="button" class="icon-btn" id="btn-mobile-privacy" aria-label="Mahrem Modu">🔒</button>
+      <button type="button" class="icon-btn" id="btn-mobile-theme" aria-label="Tema Değiştir">🌙</button>
+    </div>
+  </header>
 
-    <!-- Genel Toplam Özet Kartı -->
-    <section class="summary-card" aria-label="Genel Toplam Özeti" aria-live="polite">
-      <div class="summary-main">
-        <span class="summary-label">Genel Toplam</span>
-        <div class="summary-total num" id="grand-total">0 TL</div>
-      </div>
-      <div class="summary-meta">
-        <div class="summary-pill">
-          <span class="summary-pill-label">Toplam Gram (22+24)</span>
-          <span class="summary-pill-value num" id="total-grams">0 gr</span>
+  <!-- Mobil Çekmece Arka Planı -->
+  <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+
+  <div class="app-shell">
+    <!-- YAN PANEL (SIDEBAR) -->
+    <aside class="sidebar" id="sidebar" aria-label="Ana Menü">
+      <div class="sidebar-header">
+        <div class="brand">
+          <div class="brand-logo">Au</div>
+          <div class="brand-text">
+            <span class="brand-title">Altın Kasa</span>
+            <span class="brand-sub">Kuyumcu &amp; Portföy</span>
+          </div>
         </div>
-        <div class="summary-pill">
-          <span class="summary-pill-label">Toplam Ziynet Adedi</span>
-          <span class="summary-pill-value num" id="total-pieces">0 adet</span>
-        </div>
+        <button type="button" class="icon-btn" id="btn-collapse-sidebar" title="Yan Paneli Daralt / Genişlet" aria-label="Yan Paneli Daralt">⇄</button>
       </div>
-    </section>
 
-    <!-- Otomatik Oranlama / Kuyumcu Modu Kontrolü -->
-    <section class="card mode-card is-ratio" id="mode-card" aria-label="Hesaplama Modu ve Yuvarlama">
-      <div class="mode-top">
-        <label class="switch-label" for="auto-ratio-toggle">
-          <input type="checkbox" id="auto-ratio-toggle" class="switch-input" checked />
-          <span class="switch-track" aria-hidden="true"></span>
-          <span class="switch-title">Otomatik Oranlama (22 / 24 Ayar)</span>
-        </label>
+      <nav class="sidebar-nav" id="sidebar-nav">
+        <button type="button" class="nav-item active" data-tab="calc">
+          <span class="nav-icon">🧮</span>
+          <span class="nav-label">Hesaplayıcı</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="compare">
+          <span class="nav-icon">⚖️</span>
+          <span class="nav-label">Kuyumcu Kıyasla</span>
+          <span class="nav-badge num" id="badge-quotes">0</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="budget">
+          <span class="nav-icon">💰</span>
+          <span class="nav-label">Bütçe Modu</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="profit">
+          <span class="nav-icon">📈</span>
+          <span class="nav-label">Maliyet &amp; Kâr/Zarar</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="history">
+          <span class="nav-icon">🕒</span>
+          <span class="nav-label">İşlem Geçmişi</span>
+          <span class="nav-badge num" id="badge-history">0</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="cloud">
+          <span class="nav-icon">☁️</span>
+          <span class="nav-label">Bulut &amp; Yedek</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="settings">
+          <span class="nav-icon">⚙️</span>
+          <span class="nav-label">Ayarlar &amp; Güvenlik</span>
+        </button>
+      </nav>
 
-        <div class="mode-badges">
-          <span id="mode-badge" class="mode-badge ratio">● Oranlı Mod</span>
-          <button type="button" id="btn-apply-ratio-now" class="btn btn-secondary btn-sm" title="Mevcut 22/24 ayar fiyatına göre diğerlerini şimdi oranla">
-            22/24'e Göre Şimdi Oranla
+      <!-- Yan Panel Alt Hızlı Araçlar -->
+      <div class="sidebar-footer">
+        <button type="button" class="privacy-btn is-locked" id="btn-sidebar-privacy" title="Mahrem Modu Kilitle / Şifreyle Aç">
+          <span id="sidebar-privacy-icon">🔒</span>
+          <span class="footer-label" id="sidebar-privacy-text">Mahrem Kilitli (Aç)</span>
+        </button>
+
+        <button type="button" class="cloud-status-btn" id="btn-sidebar-cloud" title="Firebase Bulut Durumu">
+          <span class="status-dot" id="cloud-dot"></span>
+          <span class="footer-label" id="cloud-status-text">Yerel Depolama</span>
+        </button>
+
+        <div class="footer-quick-row">
+          <button type="button" class="quick-toggle-btn" id="btn-theme-toggle" title="Açık / Koyu Tema">
+            <span id="theme-icon">🌙</span>
+            <span class="footer-label" id="theme-text">Koyu</span>
+          </button>
+          <button type="button" class="quick-toggle-btn" id="btn-compact-toggle" title="Kompakt Görünüm">
+            <span>📱</span>
+            <span class="footer-label">Kompakt</span>
           </button>
         </div>
       </div>
+    </aside>
 
-      <p class="mode-desc" id="mode-desc">
-        22 veya 24 ayar birim fiyatını değiştirdiğinizde diğer tüm altın fiyatları baz oranlara göre otomatik güncellenir.
-      </p>
+    <!-- ANA ÇALIŞMA ALANI -->
+    <main class="main-content">
+      <div class="workspace-inner">
 
-      <div class="mode-controls">
-        <div class="rounding-group">
-          <span class="rounding-label" id="rounding-label">Yuvarlama:</span>
-          <div class="segmented" role="group" aria-labelledby="rounding-label">
-            <button type="button" class="seg-btn" data-round="1" aria-pressed="true">Tam TL</button>
-            <button type="button" class="seg-btn" data-round="0.01" aria-pressed="false">Kuruşlu (0,01)</button>
-            <button type="button" class="seg-btn" data-round="5" aria-pressed="false">5 TL</button>
-            <button type="button" class="seg-btn" data-round="10" aria-pressed="false">10 TL</button>
+        <!-- ====================================================================
+             SEKME 1: HESAPLAYICI
+             ==================================================================== -->
+        <section class="tab-view active" id="tab-calc">
+          <div class="view-header">
+            <div>
+              <h1 class="view-title">Altın <span>Hesaplayıcı</span></h1>
+              <p class="view-subtitle">Oranlı fiyatlama, pazarlık radarı ve anlık kuyumcu toplamı.</p>
+            </div>
+            <div class="no-print" style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-quick-save-quote">⚖️ Teklif Kaydet</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-quick-save-history">🕒 Geçmişe Kaydet</button>
+            </div>
           </div>
+
+          <!-- Genel Toplam Özet Kartı -->
+          <div class="summary-card" aria-live="polite">
+            <div class="summary-top">
+              <div>
+                <div class="summary-label">
+                  <span id="summary-tx-label">NET GENEL TOPLAM (ALIŞ)</span>
+                  <span class="badge badge-warn" id="summary-lock-badge">🔒 Mahrem Kilitli</span>
+                </div>
+                <div class="summary-total num" id="grand-total">•••• TL</div>
+                <div class="summary-fx-row">
+                  <span class="fx-chip num" id="fx-usd-val">≈ •••• $</span>
+                  <span class="fx-chip num" id="fx-eur-val">≈ •••• €</span>
+                </div>
+              </div>
+              <div style="text-align:right; display:flex; flex-direction:column; gap:6px; align-items:flex-end;">
+                <span class="badge badge-gold" id="summary-mode-badge">● Oranlı Mod</span>
+                <span style="font-size:0.78rem; color:#94a3b8;" id="summary-fx-rates">USD: 35,50 • EUR: 38,50</span>
+              </div>
+            </div>
+
+            <div class="summary-pills">
+              <div class="summary-pill">
+                <span class="summary-pill-label">Ara Toplam</span>
+                <span class="summary-pill-value num" id="sub-total">•••• TL</span>
+              </div>
+              <div class="summary-pill">
+                <span class="summary-pill-label" id="adj-summary-label">İşçilik / İskonto</span>
+                <span class="summary-pill-value num" id="adj-total">•••• TL</span>
+              </div>
+              <div class="summary-pill">
+                <span class="summary-pill-label">Toplam Gram</span>
+                <span class="summary-pill-value num" id="total-grams">•• gr</span>
+              </div>
+              <div class="summary-pill">
+                <span class="summary-pill-label">Toplam Ziynet</span>
+                <span class="summary-pill-value num" id="total-pieces">•• adet</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Kontrol Çubuğu: Otomatik Oranlama + Alış/Satış & İşçilik -->
+          <div class="controls-grid no-print">
+            <!-- Sol Kutu: Otomatik Oranlama -->
+            <div class="control-box is-ratio" id="mode-box">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                <label class="switch-label" for="auto-ratio-toggle">
+                  <input type="checkbox" id="auto-ratio-toggle" class="switch-input" checked />
+                  <span class="switch-track"></span>
+                  <span style="font-weight:800; font-size:0.94rem;">Otomatik Oranlama</span>
+                </label>
+                <span class="badge badge-gold" id="mode-badge">● Oranlı Mod</span>
+              </div>
+              <p style="font-size:0.82rem; color:var(--text-secondary);" id="mode-desc">
+                22 veya 24 ayar değişince diğer tüm türler baz oranlara göre otomatik güncellenir.
+              </p>
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <span style="font-size:0.78rem; font-weight:700; color:var(--text-muted);">Yuvarlama:</span>
+                <div class="segmented" id="rounding-group">
+                  <button type="button" class="seg-btn" data-round="1" aria-pressed="true">Tam TL</button>
+                  <button type="button" class="seg-btn" data-round="0.01" aria-pressed="false">0,01</button>
+                  <button type="button" class="seg-btn" data-round="5" aria-pressed="false">5 TL</button>
+                  <button type="button" class="seg-btn" data-round="10" aria-pressed="false">10 TL</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Sağ Kutu: Alış/Satış & İşçilik/İskonto -->
+            <div class="control-box">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                <span style="font-weight:800; font-size:0.94rem;">İşlem Yönü</span>
+                <div class="segmented" id="tx-mode-group">
+                  <button type="button" class="seg-btn" data-tx="buy" aria-pressed="true">Alacağım (Alış)</button>
+                  <button type="button" class="seg-btn" data-tx="sell" aria-pressed="false">Bozduracağım (Satış)</button>
+                </div>
+              </div>
+              <div class="adj-row">
+                <span style="font-size:0.8rem; font-weight:700; color:var(--text-muted);">İşçilik / İskonto:</span>
+                <div class="segmented" id="adj-sign-group">
+                  <button type="button" class="seg-btn" data-sign="add" aria-pressed="true">+ Ekle</button>
+                  <button type="button" class="seg-btn" data-sign="sub" aria-pressed="false">- İskonto</button>
+                </div>
+                <div class="segmented" id="adj-type-group">
+                  <button type="button" class="seg-btn" data-type="percent" aria-pressed="true">%</button>
+                  <button type="button" class="seg-btn" data-type="fixed" aria-pressed="false">TL</button>
+                </div>
+                <input type="text" inputmode="decimal" id="adj-value-input" class="form-input num" placeholder="0" aria-label="İşçilik veya İskonto Değeri" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Altın Hesaplama Tablosu -->
+          <div class="card">
+            <div class="table-header">
+              <div>Altın Türü</div>
+              <div>Miktar (Gram / Adet)</div>
+              <div>Birim Fiyat (TL) &amp; Pazarlık Radarı</div>
+              <div class="align-right">Satır Toplamı</div>
+            </div>
+
+            <div class="gold-rows" id="gold-rows"></div>
+
+            <div class="actions-bar no-print">
+              <button type="button" class="btn btn-primary" id="btn-copy-whatsapp">💬 WhatsApp Özeti Kopyala</button>
+              <button type="button" class="btn btn-secondary" id="btn-copy-prices">🏷️ Birim Fiyatları Kopyala</button>
+              <button type="button" class="btn btn-secondary" id="btn-print-receipt">🖨️ PDF / Fiş Yazdır</button>
+              <button type="button" class="btn btn-secondary" id="btn-reset-qty">🧹 Miktarları Temizle</button>
+              <button type="button" class="btn btn-secondary" id="btn-goto-add-type">➕ Tür Ekle</button>
+            </div>
+          </div>
+
+          <!-- Canlı Baz (Referans) Fiyatlar & Oran Bağlantısı Paneli -->
+          <div class="card no-print">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">⚙️ Baz (Referans) Fiyatlar &amp; Oran Bağlantısı</h2>
+                <p style="font-size:0.82rem; color:var(--text-muted); margin-top:2px;">
+                  Herhangi bir baz fiyatı değiştirdiğiniz anda katsayılar ve üst tablo canlı güncellenir.
+                </p>
+              </div>
+              <span class="badge badge-gold" id="sync-badge">Üst Tablo Bazlarla Eşit</span>
+            </div>
+
+            <div class="base-grid" id="base-grid"></div>
+
+            <div class="actions-bar">
+              <button type="button" class="btn btn-primary btn-sm" id="btn-sync-to-base">↺ Üst Tabloyu Bazlara Eşitle</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-restore-defaults">Varsayılan Bazlara Dön (5460 / 5970 / 38400 / 19200 / 9600)</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ====================================================================
+             SEKME 2: KUYUMCU KIYASLA
+             ==================================================================== -->
+        <section class="tab-view" id="tab-compare">
+          <div class="view-header">
+            <div>
+              <h1 class="view-title">Kuyumcu <span>Teklif Kıyasla</span></h1>
+              <p class="view-subtitle">Gezdiğiniz kuyumcuların fiyatlarını kaydedip en avantajlı teklifi anında görün.</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2 class="card-title" style="margin-bottom:12px;">Mevcut Tabloyu Teklif Olarak Kaydet</h2>
+            <div class="grid-3">
+              <div>
+                <label class="form-label" for="quote-name">Kuyumcu Adı</label>
+                <input type="text" id="quote-name" class="form-input" placeholder="Örn: A Kuyumcu / Çarşı Şube" />
+              </div>
+              <div>
+                <label class="form-label" for="quote-note">Not (Opsiyonel)</label>
+                <input type="text" id="quote-note" class="form-input" placeholder="Örn: Nakit indirimi dahil" />
+              </div>
+              <div style="display:flex; align-items:flex-end;">
+                <button type="button" class="btn btn-primary" id="btn-save-quote" style="width:100%;">💾 Teklifi Kaydet</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="quotes-list" class="grid-2"></div>
+        </section>
+
+        <!-- ====================================================================
+             SEKME 3: BÜTÇE MODU
+             ==================================================================== -->
+        <section class="tab-view" id="tab-budget">
+          <div class="view-header">
+            <div>
+              <h1 class="view-title">Bütçe <span>Modu</span></h1>
+              <p class="view-subtitle">Elinizdeki nakit TL ile mevcut fiyatlardan ne alabileceğinizi hesaplayın.</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="grid-2" style="align-items:end;">
+              <div>
+                <label class="form-label" for="budget-input">Nakit Bütçeniz (TL)</label>
+                <input type="text" inputmode="decimal" id="budget-input" class="form-input num" placeholder="Örn: 150000" />
+              </div>
+              <div style="font-size:0.84rem; color:var(--text-muted);">
+                Hesaplama, Hesaplayıcı sekmesindeki güncel <strong>birim fiyatlar</strong> üzerinden anlık yapılır.
+              </div>
+            </div>
+          </div>
+
+          <!-- Akıllı Karma Dağılım -->
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">✨ Akıllı Karma Dağılım (Büyükten Küçüğe)</h2>
+              <span class="badge badge-gold">Tam → Yarım → Çeyrek → 24/22 Gr</span>
+            </div>
+            <div id="budget-smart-result"></div>
+          </div>
+
+          <!-- Tek Tek Alım Tablosu -->
+          <div class="card">
+            <h2 class="card-title" style="margin-bottom:12px;">Tek Türden Ne Kadar Alınır?</h2>
+            <div class="data-table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Altın Türü</th>
+                    <th class="align-right">Birim Fiyat</th>
+                    <th class="align-right">Alınabilecek Miktar</th>
+                    <th class="align-right">Artan Para</th>
+                  </tr>
+                </thead>
+                <tbody id="budget-single-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ====================================================================
+             SEKME 4: MALİYET & KÂR/ZARAR
+             ==================================================================== -->
+        <section class="tab-view" id="tab-profit">
+          <div class="view-header">
+            <div>
+              <h1 class="view-title">Maliyet &amp; <span>Kâr / Zarar</span></h1>
+              <p class="view-subtitle">Ortalama alış maliyetinizi girin, portföyünüzün anlık kâr/zarar durumunu görün.</p>
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="stat-card">
+              <span class="stat-label">Toplam Alış Maliyeti</span>
+              <span class="stat-value num" id="pnl-total-cost">•••• TL</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">Güncel Portföy Değeri</span>
+              <span class="stat-value num" id="pnl-current-val">•••• TL</span>
+            </div>
+            <div class="stat-card" id="pnl-net-card">
+              <span class="stat-label">Net Kâr / Zarar</span>
+              <span class="stat-value num" id="pnl-net-val">•••• TL</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="data-table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Altın Türü</th>
+                    <th class="align-right">Eldeki Miktar</th>
+                    <th>Ort. Alış Maliyeti (TL)</th>
+                    <th class="align-right">Güncel Birim</th>
+                    <th class="align-right">Kâr / Zarar</th>
+                  </tr>
+                </thead>
+                <tbody id="pnl-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ====================================================================
+             SEKME 5: İŞLEM GEÇMİŞİ
+             ==================================================================== -->
+        <section class="tab-view" id="tab-history">
+          <div class="view-header">
+            <div>
+              <h1 class="view-title">İşlem <span>Geçmişi</span></h1>
+              <p class="view-subtitle">O günkü fiyat ve hesaplarınızı tarihli olarak saklayın, tek tıkla geri yükleyin.</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="grid-2" style="align-items:end;">
+              <div>
+                <label class="form-label" for="history-note-input">Kayıt Notu (Opsiyonel)</label>
+                <input type="text" id="history-note-input" class="form-input" placeholder="Örn: Düğün altınları / Kuyumcu bozdurma" />
+              </div>
+              <div>
+                <button type="button" class="btn btn-primary" id="btn-save-history" style="width:100%;">🕒 Mevcut Hesabı Geçmişe Kaydet</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="history-list" style="display:flex; flex-direction:column; gap:12px;"></div>
+        </section>
+
+        <!-- ====================================================================
+             SEKME 6: BULUT & YEDEK (FIREBASE + JSON + ÇIKTI)
+             ==================================================================== -->
+        <section class="tab-view" id="tab-cloud">
+          <div class="view-header">
+            <div>
+              <h1 class="view-title">Bulut &amp; <span>Yedekleme</span></h1>
+              <p class="view-subtitle">Firebase ile tüm cihazlarınızda gerçek zamanlı senkronize edin veya JSON yedek alın.</p>
+            </div>
+          </div>
+
+          <!-- Firebase Bağlantı Kartı -->
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">☁️ Firebase Çoklu Cihaz Senkronizasyonu</h2>
+              <span class="badge badge-gold" id="cloud-panel-badge">Yerel Mod</span>
+            </div>
+
+            <div class="grid-2" style="margin-bottom:12px;">
+              <div>
+                <label class="form-label" for="fb-vault-id">Kasa ID (Oda Adı — Tüm cihazlarda aynı yazın)</label>
+                <input type="text" id="fb-vault-id" class="form-input" placeholder="altin-kasam" value="altin-kasam" />
+              </div>
+              <div style="display:flex; flex-direction:column; justify-content:flex-end;">
+                <span style="font-size:0.8rem; color:var(--text-muted);" id="fb-last-sync">Son senkronizasyon: Henüz yapılmadı</span>
+              </div>
+            </div>
+
+            <div style="margin-bottom:12px;">
+              <label class="form-label" for="fb-config-input">Firebase Config (Firebase Console'dan kopyaladığınız JS kodunu doğrudan yapıştırabilirsiniz)</label>
+              <textarea id="fb-config-input" class="form-textarea" placeholder="const firebaseConfig = { apiKey: &quot;...&quot;, authDomain: &quot;...&quot;, projectId: &quot;...&quot;, ... };"></textarea>
+            </div>
+
+            <div style="display:flex; flex-wrap:wrap; gap:8px;">
+              <button type="button" class="btn btn-primary" id="btn-fb-connect">🔌 Bağlan &amp; Senkronize Et</button>
+              <button type="button" class="btn btn-secondary" id="btn-fb-push">⬆️ Şimdi Buluta Gönder</button>
+              <button type="button" class="btn btn-secondary" id="btn-fb-pull">⬇️ Buluttan Çek</button>
+              <button type="button" class="btn btn-danger" id="btn-fb-disconnect">✖️ Bağlantıyı Kes</button>
+            </div>
+
+            <details class="guide-box">
+              <summary>📖 3 Adımda Kendi Ücretsiz Firebase Projeni Bağla</summary>
+              <ol style="margin:10px 0 0 18px; font-size:0.83rem; color:var(--text-secondary); display:flex; flex-direction:column; gap:6px;">
+                <li><strong>Firebase Console</strong>'da (console.firebase.google.com) ücretsiz proje açın ve bir <strong>Web Uygulaması (&lt;/&gt;)</strong> ekleyin. Çıkan <code>firebaseConfig</code> kodunu yukarıdaki kutuya yapıştırın.</li>
+                <li>Sol menüden <strong>Build &gt; Firestore Database</strong> oluşturun (Test mode veya aşağıdaki kural ile).</li>
+                <li>Tüm cihazlarınızda (telefon, PC) aynı <strong>Kasa ID</strong>'yi yazıp <strong>Bağlan</strong>'a basın. Verileriniz ve şifre özetiniz anlık eşitlenir.</li>
+              </ol>
+              <pre>rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /altin_kasalar/{kasaId} {
+      allow read, write: if true;
+    }
+  }
+}</pre>
+            </details>
+          </div>
+
+          <!-- JSON Yedekleme & Çıktı Kartı -->
+          <div class="card">
+            <h2 class="card-title" style="margin-bottom:12px;">💾 JSON Yedekleme &amp; Paylaşım</h2>
+            <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:14px;">
+              Tüm baz oranlarınızı, miktarlarınızı, tekliflerinizi ve geçmişinizi tek dosyada yedekleyin.
+            </p>
+            <div style="display:flex; flex-wrap:wrap; gap:10px;">
+              <button type="button" class="btn btn-primary" id="btn-export-json">⬇️ JSON Yedek İndir</button>
+              <button type="button" class="btn btn-secondary" id="btn-import-json">⬆️ JSON Yedek Yükle</button>
+              <input type="file" id="json-file-input" accept=".json" style="display:none;" />
+              <button type="button" class="btn btn-secondary" id="btn-cloud-whatsapp">💬 WhatsApp Özeti</button>
+              <button type="button" class="btn btn-secondary" id="btn-cloud-print">🖨️ PDF / Fiş Yazdır</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ====================================================================
+             SEKME 7: AYARLAR & GÜVENLİK
+             ==================================================================== -->
+        <section class="tab-view" id="tab-settings">
+          <div class="view-header">
+            <div>
+              <h1 class="view-title">Ayarlar &amp; <span>Güvenlik</span></h1>
+              <p class="view-subtitle">Mahrem şifresi, döviz kurları ve özel altın türlerini yönetin.</p>
+            </div>
+          </div>
+
+          <!-- Mahrem Modu Şifre Yönetimi -->
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">🔐 Mahrem Modu Şifre Yönetimi</h2>
+              <span class="badge badge-gold" id="settings-pass-status">Şifre Belirlenmedi</span>
+            </div>
+            <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:14px;">
+              Uygulama her açılışta gizlilik için kilitli başlar. Şifreniz yalnızca SHA-256 özeti olarak saklanır.
+            </p>
+            <div style="display:flex; flex-wrap:wrap; gap:8px;">
+              <button type="button" class="btn btn-primary" id="btn-change-password">🔑 Şifre Belirle / Değiştir</button>
+              <button type="button" class="btn btn-danger" id="btn-reset-password">🗑️ Şifreyi Sıfırla</button>
+            </div>
+          </div>
+
+          <!-- Döviz Kurları (USD / EUR) -->
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">💱 Döviz Kurları (Manuel Kur)</h2>
+              <span class="badge badge-teal">Özet Kartında Canlı Gösterilir</span>
+            </div>
+            <div class="grid-2">
+              <div>
+                <label class="form-label" for="rate-usd">1 USD (TL)</label>
+                <input type="text" inputmode="decimal" id="rate-usd" class="form-input num" />
+              </div>
+              <div>
+                <label class="form-label" for="rate-eur">1 EUR (TL)</label>
+                <input type="text" inputmode="decimal" id="rate-eur" class="form-input num" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Özel Altın Türü Ekleme -->
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">🪙 Özel Altın Türleri</h2>
+              <span class="badge badge-gold">Ana 5 Tür Korunur</span>
+            </div>
+            <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:10px;">Hazır şablonlarla tek tıkla ekleyin:</p>
+            <div class="template-chips" id="template-chips">
+              <button type="button" class="chip-btn" data-tpl="ata">+ Cumhuriyet / Ata (39.500 TL)</button>
+              <button type="button" class="chip-btn" data-tpl="gremse">+ Gremse (96.000 TL)</button>
+              <button type="button" class="chip-btn" data-tpl="resat">+ Reşat Altın (39.500 TL)</button>
+              <button type="button" class="chip-btn" data-tpl="g18">+ 18 Ayar Gram (4.478 TL)</button>
+              <button type="button" class="chip-btn" data-tpl="g14">+ 14 Ayar Gram (3.482 TL)</button>
+            </div>
+
+            <div class="grid-3" style="margin-top:12px; align-items:end;">
+              <div>
+                <label class="form-label" for="custom-name">Altın Türü Adı</label>
+                <input type="text" id="custom-name" class="form-input" placeholder="Örn: Bilezik 22A" />
+              </div>
+              <div>
+                <label class="form-label" for="custom-unit">Birim</label>
+                <select id="custom-unit" class="form-select">
+                  <option value="Adet">Adet (Ziynet)</option>
+                  <option value="Gram">Gram</option>
+                </select>
+              </div>
+              <div>
+                <label class="form-label" for="custom-base">Baz Fiyat (TL)</label>
+                <input type="text" inputmode="decimal" id="custom-base" class="form-input num" placeholder="Örn: 39500" />
+              </div>
+            </div>
+            <div style="margin-top:10px;">
+              <button type="button" class="btn btn-primary btn-sm" id="btn-add-custom-type">➕ Özel Türü Listeye Ekle</button>
+            </div>
+
+            <div id="custom-types-list" style="margin-top:14px; display:flex; flex-direction:column; gap:8px;"></div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- ==========================================================================
+       ÖZEL MODALLAR (ŞİFRE & ONAY)
+       ========================================================================== -->
+  <div class="modal-overlay" id="password-modal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title" id="pm-title">🔐 Mahrem Modunu Aç</h3>
+        <button type="button" class="icon-btn" id="pm-close" aria-label="Kapat">✕</button>
+      </div>
+      <p style="font-size:0.84rem; color:var(--text-secondary);" id="pm-desc"></p>
+
+      <div id="pm-old-wrap" style="display:none;">
+        <label class="form-label" for="pm-old-input">Mevcut Şifre</label>
+        <div class="password-wrap">
+          <input type="password" id="pm-old-input" class="form-input" autocomplete="off" />
+          <button type="button" class="eye-btn" data-target="pm-old-input" aria-label="Göster/Gizle">👁️</button>
         </div>
       </div>
-    </section>
 
-    <!-- Altın Hesaplama Tablosu / Kart Listesi -->
-    <section class="card" aria-label="Altın Hesaplama Tablosu">
-      <div class="table-header" aria-hidden="true">
-        <div>Altın Türü</div>
-        <div>Miktar (Gram / Adet)</div>
-        <div>Birim Fiyat (TL)</div>
-        <div class="align-right">Satır Toplamı</div>
-      </div>
-
-      <div class="gold-rows" id="gold-rows">
-        <!-- Satırlar JS tarafından oluşturulur -->
-      </div>
-
-      <div id="validation-banner" class="validation-banner" role="alert" aria-live="polite"></div>
-
-      <!-- Yardımcı Düğmeler -->
-      <div class="actions-bar">
-        <button type="button" class="btn btn-primary" id="btn-copy-summary">📋 Özeti Kopyala</button>
-        <button type="button" class="btn btn-secondary" id="btn-reset-qty">🧹 Miktarları Sıfırla</button>
-        <button type="button" class="btn btn-secondary" id="btn-reset-prices">↺ Baz Fiyatlara Dön</button>
-        <span id="copy-toast" class="feedback-toast" role="status" aria-live="polite">✓ Kopyalandı!</span>
-      </div>
-    </section>
-
-    <!-- Açılır/Kapanır Baz (Referans) Fiyatları Düzenle Paneli -->
-    <details class="base-panel" id="base-panel">
-      <summary>
-        <span>⚙️ Baz (Referans) Fiyatları Düzenle</span>
-        <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polyline points="6 9 12 15 18 9"></polyline>
-        </svg>
-      </summary>
-      <div class="base-panel-body">
-        <p class="base-panel-desc">
-          Otomatik oranlamada kullanılan referans (baz) fiyatları buradan güncelleyebilirsiniz. Değişiklikler tarayıcınızda otomatik olarak saklanır.
-        </p>
-        <div class="base-grid">
-          <div class="base-field">
-            <label for="base-g22">22 Ayar (Gram)</label>
-            <input type="text" inputmode="decimal" id="base-g22" class="num" />
-          </div>
-          <div class="base-field">
-            <label for="base-g24">24 Ayar (Gram)</label>
-            <input type="text" inputmode="decimal" id="base-g24" class="num" />
-          </div>
-          <div class="base-field">
-            <label for="base-tam">Tam Altın (Adet)</label>
-            <input type="text" inputmode="decimal" id="base-tam" class="num" />
-          </div>
-          <div class="base-field">
-            <label for="base-yarim">Yarım Altın (Adet)</label>
-            <input type="text" inputmode="decimal" id="base-yarim" class="num" />
-          </div>
-          <div class="base-field">
-            <label for="base-ceyrek">Çeyrek Altın (Adet)</label>
-            <input type="text" inputmode="decimal" id="base-ceyrek" class="num" />
-          </div>
+      <div>
+        <label class="form-label" for="pm-input" id="pm-input-label">Şifreniz</label>
+        <div class="password-wrap">
+          <input type="password" id="pm-input" class="form-input" autocomplete="off" />
+          <button type="button" class="eye-btn" data-target="pm-input" aria-label="Göster/Gizle">👁️</button>
         </div>
-        <div class="actions-bar" style="margin-top: 0; padding-top: 8px; border-top: none;">
-          <button type="button" class="btn btn-primary" id="btn-save-bases">Baz Fiyatları Kaydet &amp; Uygula</button>
-          <button type="button" class="btn btn-secondary" id="btn-restore-defaults">İlk Varsayılanlara Dön (5460 / 5970 / ...)</button>
-        </div>
-        <div id="base-status" class="base-status" role="status" aria-live="polite"></div>
       </div>
-    </details>
-  </main>
+
+      <div id="pm-confirm-wrap" style="display:none;">
+        <label class="form-label" for="pm-confirm-input">Şifre Tekrar</label>
+        <div class="password-wrap">
+          <input type="password" id="pm-confirm-input" class="form-input" autocomplete="off" />
+          <button type="button" class="eye-btn" data-target="pm-confirm-input" aria-label="Göster/Gizle">👁️</button>
+        </div>
+      </div>
+
+      <div class="modal-error" id="pm-error"></div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="pm-cancel">İptal</button>
+        <button type="button" class="btn btn-primary" id="pm-submit">Onayla</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Genel Onay Modalı (confirm() yerine) -->
+  <div class="modal-overlay" id="confirm-modal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title" id="cm-title">Onay</h3>
+        <button type="button" class="icon-btn" id="cm-close" aria-label="Kapat">✕</button>
+      </div>
+      <p style="font-size:0.88rem; color:var(--text-secondary);" id="cm-desc"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="cm-cancel">Vazgeç</button>
+        <button type="button" class="btn btn-danger" id="cm-ok">Evet, Onayla</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Bildirim Alanı -->
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
   <script>
     (function () {
       "use strict";
 
       /* ========================================================================
-         SABİTLER & YAPILANDIRMA
+         1. SABİTLER & VARSAYILAN VERİLER
          ======================================================================== */
-      const STORAGE_KEY = "altin_kuyumcu_hesaplayici_v1";
+      const STORAGE_KEY = "altin_kasa_pro_v4";
+      const FB_CFG_KEY = "altin_kasa_fb_cfg_v4";
 
-      const DEFAULT_BASES = {
-        g22: 5460,
-        g24: 5970,
-        tam: 38760,
-        yarim: 19350,
-        ceyrek: 9760
-      };
-
-      const GOLD_ITEMS = [
-        { key: "g22", name: "22 Ayar", unit: "Gram", shortUnit: "gr", isSource: true, isZiynet: false },
-        { key: "g24", name: "24 Ayar", unit: "Gram", shortUnit: "gr", isSource: true, isZiynet: false },
-        { key: "tam", name: "Tam Altın", unit: "Adet", shortUnit: "adet", isSource: false, isZiynet: true },
-        { key: "yarim", name: "Yarım Altın", unit: "Adet", shortUnit: "adet", isSource: false, isZiynet: true },
-        { key: "ceyrek", name: "Çeyrek Altın", unit: "Adet", shortUnit: "adet", isSource: false, isZiynet: true }
+      const CORE_ITEMS = [
+        { key: "g22", name: "22 Ayar", unit: "Gram", shortUnit: "gr", isSource: true, isZiynet: false, isCore: true, defaultBase: 5460 },
+        { key: "g24", name: "24 Ayar", unit: "Gram", shortUnit: "gr", isSource: true, isZiynet: false, isCore: true, defaultBase: 5970 },
+        { key: "tam", name: "Tam Altın", unit: "Adet", shortUnit: "adet", isSource: false, isZiynet: true, isCore: true, defaultBase: 38400 },
+        { key: "yarim", name: "Yarım Altın", unit: "Adet", shortUnit: "adet", isSource: false, isZiynet: true, isCore: true, defaultBase: 19200 },
+        { key: "ceyrek", name: "Çeyrek Altın", unit: "Adet", shortUnit: "adet", isSource: false, isZiynet: true, isCore: true, defaultBase: 9600 }
       ];
 
-      /* ========================================================================
-         UYGULAMA DURUMU (STATE)
-         ======================================================================== */
-      let state = {
-        bases: { ...DEFAULT_BASES },
-        prices: { ...DEFAULT_BASES },
-        quantities: { g22: 0, g24: 0, tam: 0, yarim: 0, ceyrek: 0 },
-        autoRatio: true,
-        lastRatioSource: "g22", // 'g22' veya 'g24'
-        roundingMode: 1         // 1, 0.01, 5, 10
+      const TEMPLATES = {
+        ata: { key: "tpl_ata", name: "Cumhuriyet / Ata", unit: "Adet", shortUnit: "adet", isZiynet: true, defaultBase: 39500 },
+        gremse: { key: "tpl_gremse", name: "Gremse Altın", unit: "Adet", shortUnit: "adet", isZiynet: true, defaultBase: 96000 },
+        resat: { key: "tpl_resat", name: "Reşat Altın", unit: "Adet", shortUnit: "adet", isZiynet: true, defaultBase: 39500 },
+        g18: { key: "tpl_g18", name: "18 Ayar Gram", unit: "Gram", shortUnit: "gr", isZiynet: false, defaultBase: 4478 },
+        g14: { key: "tpl_g14", name: "14 Ayar Gram", unit: "Gram", shortUnit: "gr", isZiynet: false, defaultBase: 3482 }
       };
 
       /* ========================================================================
-         DOM REFERANSLARI
+         2. UYGULAMA DURUMU (STATE)
          ======================================================================== */
-      const el = {
-        grandTotal: document.getElementById("grand-total"),
-        totalGrams: document.getElementById("total-grams"),
-        totalPieces: document.getElementById("total-pieces"),
-        modeCard: document.getElementById("mode-card"),
-        autoRatioToggle: document.getElementById("auto-ratio-toggle"),
-        modeBadge: document.getElementById("mode-badge"),
-        modeDesc: document.getElementById("mode-desc"),
-        btnApplyRatioNow: document.getElementById("btn-apply-ratio-now"),
-        roundButtons: document.querySelectorAll(".seg-btn"),
-        goldRows: document.getElementById("gold-rows"),
-        validationBanner: document.getElementById("validation-banner"),
-        btnCopySummary: document.getElementById("btn-copy-summary"),
-        btnResetQty: document.getElementById("btn-reset-qty"),
-        btnResetPrices: document.getElementById("btn-reset-prices"),
-        copyToast: document.getElementById("copy-toast"),
-        baseInputs: {
-          g22: document.getElementById("base-g22"),
-          g24: document.getElementById("base-g24"),
-          tam: document.getElementById("base-tam"),
-          yarim: document.getElementById("base-yarim"),
-          ceyrek: document.getElementById("base-ceyrek")
-        },
-        btnSaveBases: document.getElementById("btn-save-bases"),
-        btnRestoreDefaults: document.getElementById("btn-restore-defaults"),
-        baseStatus: document.getElementById("base-status")
-      };
+      let state = createDefaultState();
 
-      // Dinamik satır DOM referansları
-      const rowRefs = {};
+      // Oturum içi durumlar (Her açılışta kilitli başlar!)
+      let privacyLocked = true;
+      let activeTab = "calc";
+      let rowRefs = {};
+      let baseRefs = {};
+      let pmMode = "unlock"; // 'setup', 'unlock', 'change', 'reset'
+      let pmCallback = null;
+      let cmCallback = null;
+
+      // Firebase çalışma değişkenleri
+      let fbApp = null;
+      let fbDb = null;
+      let fbAuth = null;
+      let fbUnsub = null;
+      let fbConnected = false;
+      let fbVaultId = "altin-kasam";
+      let fbRawConfig = "";
+      let fbIsEnvMode = false;
+      let fbSyncTimer = null;
+      let fbApplyingRemote = false;
+
+      function createDefaultState() {
+        const bases = {};
+        const prices = {};
+        const quantities = {};
+        const costs = {};
+        CORE_ITEMS.forEach((it) => {
+          bases[it.key] = it.defaultBase;
+          prices[it.key] = it.defaultBase;
+          quantities[it.key] = 0;
+          costs[it.key] = 0;
+        });
+
+        return {
+          customTypes: [],
+          bases,
+          prices,
+          quantities,
+          costs,
+          autoRatio: true,
+          lastRatioSource: "g22",
+          isSyncedToBase: true,
+          roundingMode: 1,
+          txMode: "buy", // 'buy' | 'sell'
+          adjSign: "add", // 'add' | 'sub'
+          adjType: "percent", // 'percent' | 'fixed'
+          adjValue: 0,
+          fxRates: { usd: 35.5, eur: 38.5 },
+          budget: 150000,
+          quotes: [],
+          history: [],
+          passwordHash: "",
+          theme: "light",
+          compact: false,
+          updatedAt: Date.now()
+        };
+      }
+
+      function getAllItems() {
+        return [...CORE_ITEMS, ...(state.customTypes || [])];
+      }
 
       /* ========================================================================
-         LOCALSTORAGE YÜKLEME / KAYDETME
+         3. SHA-256 ÖZET FONKSİYONU (crypto.subtle + SAF JS YEDEĞİ)
          ======================================================================== */
-      function loadState() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return;
-          const saved = JSON.parse(raw);
-          if (saved && typeof saved === "object") {
-            if (saved.bases) state.bases = { ...DEFAULT_BASES, ...saved.bases };
-            if (saved.prices) state.prices = { ...state.bases, ...saved.prices };
-            if (saved.quantities) state.quantities = { ...state.quantities, ...saved.quantities };
-            if (typeof saved.autoRatio === "boolean") state.autoRatio = saved.autoRatio;
-            if (saved.lastRatioSource === "g22" || saved.lastRatioSource === "g24") {
-              state.lastRatioSource = saved.lastRatioSource;
-            }
-            if ([1, 0.01, 5, 10].includes(saved.roundingMode)) {
-              state.roundingMode = saved.roundingMode;
-            }
+      async function sha256(message) {
+        if (window.crypto && window.crypto.subtle && window.isSecureContext) {
+          try {
+            const msgBuffer = new TextEncoder().encode(message);
+            const hashBuffer = await crypto.subtle.digest("SHA-256", msgBuffer);
+            return Array.from(new Uint8Array(hashBuffer))
+              .map((b) => b.toString(16).padStart(2, "0"))
+              .join("");
+          } catch (e) {
+            // Saf JS yedeğine düş
           }
-        } catch (err) {
-          // localStorage erişim hatasında varsayılanlarla devam et
         }
+        return sha256Fallback(message);
       }
 
-      function saveState() {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        } catch (err) {
-          // Depolama dolu veya kısıtlıysa sessizce geç
+      function sha256Fallback(ascii) {
+        function rightRotate(value, amount) {
+          return (value >>> amount) | (value << (32 - amount));
         }
+        const mathPow = Math.pow;
+        const maxWord = mathPow(2, 32);
+        let result = "";
+        const words = [];
+        const asciiBitLength = ascii.length * 8;
+        let hash = (sha256Fallback.h = sha256Fallback.h || []);
+        const k = (sha256Fallback.k = sha256Fallback.k || []);
+        let primeCounter = k.length;
+        const isComposite = {};
+        for (let candidate = 2; primeCounter < 64; candidate++) {
+          if (!isComposite[candidate]) {
+            for (let i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+            hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
+            k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
+          }
+        }
+        ascii += "\x80";
+        while ((ascii.length % 64) - 56) ascii += "\x00";
+        for (let i = 0; i < ascii.length; i++) {
+          const j = ascii.charCodeAt(i);
+          words[i >> 2] |= j << (((3 - i) % 4) * 8);
+        }
+        words[words.length] = (asciiBitLength / maxWord) | 0;
+        words[words.length] = asciiBitLength;
+        for (let j = 0; j < words.length;) {
+          const w = words.slice(j, (j += 16));
+          const oldHash = hash;
+          hash = hash.slice(0, 8);
+          for (let i = 0; i < 64; i++) {
+            const w15 = w[i - 15], w2 = w[i - 2];
+            const a = hash[0], e = hash[4];
+            const temp1 =
+              hash[7] +
+              (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25)) +
+              ((e & hash[5]) ^ (~e & hash[6])) +
+              k[i] +
+              (w[i] =
+                i < 16
+                  ? w[i]
+                  : (w[i - 16] +
+                      (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3)) +
+                      w[i - 7] +
+                      (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))) |
+                    0);
+            const temp2 =
+              (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) +
+              ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+            hash = [(temp1 + temp2) | 0].concat(hash);
+            hash[4] = (hash[4] + temp1) | 0;
+          }
+          for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+        }
+        for (let i = 0; i < 8; i++) {
+          for (let j = 3; j + 1; j--) {
+            const b = (hash[i] >> (j * 8)) & 255;
+            result += (b < 16 ? 0 : "") + b.toString(16);
+          }
+        }
+        return result;
       }
 
       /* ========================================================================
-         SAYI AYRIŞTIRMA, YUVARLAMA VE BİÇİMLENDİRME
+         4. SAYI BİÇİMLENDİRME & YARDIMCILAR
          ======================================================================== */
-
-      /**
-       * Kullanıcı metnini sayıya çevirir.
-       * Boşsa 0 (allowZero=true ise), negatif veya geçersizse null döndürür.
-       */
-      function parseInputNumber(raw, allowZero = true) {
+      function parseNum(raw, allowZero = true) {
+        if (typeof raw === "number") return Number.isFinite(raw) ? raw : null;
         if (typeof raw !== "string") return allowZero ? 0 : null;
         const trimmed = raw.trim().replace(/\s+/g, "");
         if (trimmed === "") return allowZero ? 0 : null;
-
-        // Eğer hem nokta hem virgül varsa (örn: 38.760,50) noktaları binlik sayıp kaldır
         let normalized = trimmed;
         if (normalized.includes(".") && normalized.includes(",")) {
           normalized = normalized.replace(/\./g, "").replace(",", ".");
         } else if (normalized.includes(",")) {
           normalized = normalized.replace(",", ".");
         }
-
-        if (!/^\d+(\.\d+)?$/.test(normalized)) {
-          return null;
-        }
-
+        if (!/^\d+(\.\d+)?$/.test(normalized)) return null;
         const num = Number(normalized);
         if (!Number.isFinite(num) || num < 0) return null;
         if (!allowZero && num <= 0) return null;
@@ -1089,454 +2273,1713 @@
       }
 
       function applyRounding(value, mode = state.roundingMode) {
+        if (!Number.isFinite(value)) return 0;
         if (mode === 0.01) return Math.round(value * 100) / 100;
         if (mode === 1) return Math.round(value);
         return Math.round(value / mode) * mode;
       }
 
-      function formatTR(value, maxDecimals = 2, minDecimals = 0) {
+      function fmtTR(value, maxDec = 2, minDec = 0) {
+        if (!Number.isFinite(value)) return "0";
         return new Intl.NumberFormat("tr-TR", {
-          minimumFractionDigits: minDecimals,
-          maximumFractionDigits: maxDecimals
+          minimumFractionDigits: minDec,
+          maximumFractionDigits: maxDec
         }).format(value);
       }
 
-      function formatCurrency(value, mode = state.roundingMode) {
-        const isDecimal = mode === 0.01;
-        return `${formatTR(value, isDecimal ? 2 : 0, isDecimal ? 2 : 0)} TL`;
+      function fmtCurrency(value, forceDec = null) {
+        const isDec = forceDec !== null ? forceDec : state.roundingMode === 0.01;
+        return `${fmtTR(value, isDec ? 2 : 0, isDec ? 2 : 0)} TL`;
       }
 
-      function formatEditablePlain(value) {
-        if (value === 0) return "";
-        // Gereksiz sıfırları atıp virgüllü sade sayı üret (binlik noktası olmadan)
+      function fmtMaskedCurrency(value, forceDec = null) {
+        return privacyLocked ? "•••• TL" : fmtCurrency(value, forceDec);
+      }
+
+      function fmtPlain(value) {
+        if (!Number.isFinite(value) || value === 0) return "";
         return String(Number(value.toFixed(4))).replace(".", ",");
       }
 
-      function formatPriceDisplay(value) {
-        const isDecimal = state.roundingMode === 0.01;
-        return formatTR(value, isDecimal ? 2 : 2, isDecimal ? 2 : 0);
+      function fmtPriceDisplay(value) {
+        const isDec = state.roundingMode === 0.01;
+        return fmtTR(value, 2, isDec ? 2 : 0);
       }
 
-      function formatQtyDisplay(value) {
+      function fmtQtyDisplay(value) {
         if (!value || value === 0) return "";
-        return formatTR(value, 3, 0);
+        return fmtTR(value, 3, 0);
+      }
+
+      function showToast(msg, type = "info") {
+        const container = document.getElementById("toast-container");
+        const el = document.createElement("div");
+        el.className = `toast ${type}`;
+        el.textContent = msg;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = "0";
+          setTimeout(() => el.remove(), 220);
+        }, 2600);
+      }
+
+      function copyToClipboard(text, msg = "Panoya kopyalandı!") {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand("copy");
+          showToast(msg, "success");
+        } catch (e) {
+          showToast("Kopyalama başarısız oldu.", "error");
+        } finally {
+          document.body.removeChild(ta);
+        }
       }
 
       /* ========================================================================
-         SATIRLARI OLUŞTURMA (BİR KEZ)
+         5. LOCALSTORAGE & BULUT KAYIT
          ======================================================================== */
-      function buildRows() {
-        el.goldRows.innerHTML = "";
+      function loadLocalState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            mergeState(parsed);
+          }
+          const fbRaw = localStorage.getItem(FB_CFG_KEY);
+          if (fbRaw) {
+            const cfg = JSON.parse(fbRaw);
+            if (cfg.vaultId) fbVaultId = cfg.vaultId;
+            if (cfg.rawConfig) fbRawConfig = cfg.rawConfig;
+          }
+        } catch (e) {
+          // Varsayılanlarla devam
+        }
+      }
 
-        GOLD_ITEMS.forEach((item) => {
+      function mergeState(incoming) {
+        if (!incoming || typeof incoming !== "object") return;
+        const def = createDefaultState();
+        state = {
+          ...def,
+          ...incoming,
+          bases: { ...def.bases, ...(incoming.bases || {}) },
+          prices: { ...def.prices, ...(incoming.prices || {}) },
+          quantities: { ...def.quantities, ...(incoming.quantities || {}) },
+          costs: { ...def.costs, ...(incoming.costs || {}) },
+          fxRates: { ...def.fxRates, ...(incoming.fxRates || {}) },
+          customTypes: Array.isArray(incoming.customTypes) ? incoming.customTypes : [],
+          quotes: Array.isArray(incoming.quotes) ? incoming.quotes : [],
+          history: Array.isArray(incoming.history) ? incoming.history : []
+        };
+      }
+
+      function saveState(pushCloud = true) {
+        state.updatedAt = Date.now();
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+
+        if (pushCloud && fbConnected && !fbApplyingRemote) {
+          scheduleCloudPush();
+        }
+      }
+
+      /* ========================================================================
+         6. HESAPLAMA MOTORU
+         ======================================================================== */
+      function getExpectedRatioPrice(itemKey) {
+        const src = state.lastRatioSource || "g22";
+        const baseSrc = state.bases[src];
+        const priceSrc = state.prices[src];
+        if (!baseSrc || baseSrc <= 0 || !priceSrc || priceSrc <= 0) return state.bases[itemKey] || 0;
+        if (itemKey === src) return priceSrc;
+        return applyRounding((state.bases[itemKey] || 0) * (priceSrc / baseSrc), state.roundingMode);
+      }
+
+      function applyRatioFromSource(sourceKey, sourcePrice, skipInputKey = null) {
+        const baseSrc = state.bases[sourceKey];
+        if (!baseSrc || baseSrc <= 0 || !sourcePrice || sourcePrice <= 0) return;
+        const mult = sourcePrice / baseSrc;
+
+        getAllItems().forEach((item) => {
+          if (item.key === sourceKey) {
+            state.prices[item.key] = sourcePrice;
+          } else {
+            state.prices[item.key] = applyRounding((state.bases[item.key] || 0) * mult, state.roundingMode);
+          }
+          if (item.key !== skipInputKey && rowRefs[item.key]) {
+            rowRefs[item.key].priceInput.value = fmtPriceDisplay(state.prices[item.key]);
+          }
+        });
+      }
+
+      function computeTotals() {
+        let subTotal = 0;
+        let totalGrams = 0;
+        let totalPieces = 0;
+
+        getAllItems().forEach((item) => {
+          const qty = state.quantities[item.key] || 0;
+          const price = state.prices[item.key] || 0;
+          subTotal += qty * price;
+          if (item.isZiynet) totalPieces += qty;
+          else totalGrams += qty;
+        });
+
+        let adjAmount = 0;
+        const val = state.adjValue || 0;
+        if (val > 0) {
+          adjAmount = state.adjType === "percent" ? (subTotal * val) / 100 : val;
+          if (state.adjSign === "sub") adjAmount = -adjAmount;
+        }
+
+        const netTotal = Math.max(0, subTotal + adjAmount);
+        return { subTotal, adjAmount, netTotal, totalGrams, totalPieces };
+      }
+
+      /* ========================================================================
+         7. ARAYÜZ OLUŞTURMA VE GÜNCELLEME
+         ======================================================================== */
+      function buildCalculatorRows() {
+        const container = document.getElementById("gold-rows");
+        container.innerHTML = "";
+        rowRefs = {};
+
+        getAllItems().forEach((item) => {
           const row = document.createElement("div");
           row.className = "gold-row";
           row.dataset.key = item.key;
 
-          const stepperHtml = item.isZiynet
+          const qtyHtml = item.isZiynet
             ? `
               <div class="qty-control">
-                <button type="button" class="step-btn" data-step="-1" aria-label="${item.name} adedini 1 azalt">−</button>
+                <button type="button" class="step-btn" data-step="-1" aria-label="Azalt">−</button>
                 <div class="input-box">
-                  <input type="text" inputmode="decimal" class="num-input qty-input num" id="qty-${item.key}" placeholder="0" aria-label="${item.name} miktarı (${item.unit})" autocomplete="off" />
-                  <span class="input-unit" aria-hidden="true">${item.unit}</span>
+                  <input type="text" inputmode="decimal" class="num-input num" id="qty-${item.key}" placeholder="0" autocomplete="off" />
+                  <span class="input-unit">${item.unit}</span>
                 </div>
-                <button type="button" class="step-btn" data-step="1" aria-label="${item.name} adedini 1 artır">+</button>
-              </div>
-            `
+                <button type="button" class="step-btn" data-step="1" aria-label="Artır">+</button>
+              </div>`
             : `
               <div class="input-box">
-                <input type="text" inputmode="decimal" class="num-input qty-input num" id="qty-${item.key}" placeholder="0" aria-label="${item.name} miktarı (${item.unit})" autocomplete="off" />
-                <span class="input-unit" aria-hidden="true">${item.unit}</span>
-              </div>
-            `;
+                <input type="text" inputmode="decimal" class="num-input num" id="qty-${item.key}" placeholder="0" autocomplete="off" />
+                <span class="input-unit">${item.unit}</span>
+              </div>`;
 
           row.innerHTML = `
             <div class="gold-info">
               <div class="gold-title-line">
                 <span class="gold-name">${item.name}</span>
-                ${item.isSource ? `<span class="source-tag" id="tag-${item.key}">Oran Kaynağı</span>` : ""}
+                ${item.isSource ? `<span class="badge badge-gold" id="tag-${item.key}" style="display:none;">Oran Kaynağı</span>` : ""}
               </div>
-              <span class="gold-base-hint num" id="base-hint-${item.key}">Baz: ${formatTR(state.bases[item.key], 2, 0)} TL</span>
+              <span class="gold-base-hint num" id="base-hint-${item.key}">Baz: ${fmtTR(state.bases[item.key] || 0, 2, 0)} TL</span>
             </div>
 
             <div>
               <span class="field-mobile-label">Miktar (${item.unit})</span>
-              ${stepperHtml}
+              ${qtyHtml}
             </div>
 
             <div>
               <span class="field-mobile-label">Birim Fiyat (TL)</span>
               <div class="input-box">
-                <input type="text" inputmode="decimal" class="num-input price-input num" id="price-${item.key}" placeholder="0" aria-label="${item.name} birim fiyatı (TL)" autocomplete="off" />
-                <span class="input-unit" aria-hidden="true">TL</span>
+                <input type="text" inputmode="decimal" class="num-input price-input num" id="price-${item.key}" placeholder="0" autocomplete="off" />
+                <span class="input-unit">TL</span>
               </div>
+              <span class="radar-badge hidden num" id="radar-${item.key}"></span>
             </div>
 
             <div class="row-total-wrap">
               <span class="field-mobile-label">Satır Toplamı</span>
-              <div class="row-total num is-zero" id="total-${item.key}">0 TL</div>
+              <div class="row-total num is-zero" id="total-${item.key}">•••• TL</div>
             </div>
           `;
 
-          el.goldRows.appendChild(row);
+          container.appendChild(row);
 
           const qtyInput = row.querySelector(`#qty-${item.key}`);
           const priceInput = row.querySelector(`#price-${item.key}`);
           const totalEl = row.querySelector(`#total-${item.key}`);
           const baseHintEl = row.querySelector(`#base-hint-${item.key}`);
           const sourceTagEl = row.querySelector(`#tag-${item.key}`);
+          const radarEl = row.querySelector(`#radar-${item.key}`);
+          const stepBtns = row.querySelectorAll(".step-btn");
 
-          rowRefs[item.key] = { qtyInput, priceInput, totalEl, baseHintEl, sourceTagEl };
+          rowRefs[item.key] = { qtyInput, priceInput, totalEl, baseHintEl, sourceTagEl, radarEl, stepBtns };
 
-          // Miktar giriş olayları
+          // Miktar olayları
           qtyInput.addEventListener("focus", () => {
-            qtyInput.value = formatEditablePlain(state.quantities[item.key]);
+            if (privacyLocked) {
+              qtyInput.blur();
+              openPasswordModal("unlock");
+              return;
+            }
+            qtyInput.value = fmtPlain(state.quantities[item.key]);
           });
 
           qtyInput.addEventListener("input", () => {
-            const parsed = parseInputNumber(qtyInput.value, true);
+            if (privacyLocked) return;
+            const parsed = parseNum(qtyInput.value, true);
             if (parsed === null) {
               qtyInput.classList.add("is-invalid");
-              showValidation("Lütfen miktar alanına geçerli, pozitif bir sayı giriniz.");
               return;
             }
             qtyInput.classList.remove("is-invalid");
-            clearValidation();
             state.quantities[item.key] = parsed;
-            updateTotalsAndSave();
+            updateDynamicViews();
+            saveState();
           });
 
           qtyInput.addEventListener("blur", () => {
             qtyInput.classList.remove("is-invalid");
-            clearValidation();
-            qtyInput.value = formatQtyDisplay(state.quantities[item.key]);
+            if (!privacyLocked) qtyInput.value = fmtQtyDisplay(state.quantities[item.key]);
           });
 
           // Ziynet +/- butonları
-          if (item.isZiynet) {
-            row.querySelectorAll(".step-btn").forEach((btn) => {
-              btn.addEventListener("click", () => {
-                const delta = Number(btn.dataset.step);
-                const nextVal = Math.max(0, Math.round((state.quantities[item.key] + delta) * 1000) / 1000);
-                state.quantities[item.key] = nextVal;
-                qtyInput.value = formatQtyDisplay(nextVal);
-                updateTotalsAndSave();
-              });
+          stepBtns.forEach((btn) => {
+            btn.addEventListener("click", () => {
+              if (privacyLocked) {
+                openPasswordModal("unlock");
+                return;
+              }
+              const delta = Number(btn.dataset.step);
+              const nextVal = Math.max(0, Math.round(((state.quantities[item.key] || 0) + delta) * 1000) / 1000);
+              state.quantities[item.key] = nextVal;
+              qtyInput.value = fmtQtyDisplay(nextVal);
+              updateDynamicViews();
+              saveState();
             });
-          }
+          });
 
-          // Birim fiyat giriş olayları
+          // Birim fiyat olayları (Mahrem modda da düzenlenebilir!)
           priceInput.addEventListener("focus", () => {
-            priceInput.value = formatEditablePlain(state.prices[item.key]);
+            if (priceInput.readOnly) return;
+            priceInput.value = fmtPlain(state.prices[item.key]);
           });
 
           priceInput.addEventListener("input", () => {
-            const parsed = parseInputNumber(priceInput.value, true);
+            if (priceInput.readOnly) return;
+            const parsed = parseNum(priceInput.value, true);
             if (parsed === null) {
               priceInput.classList.add("is-invalid");
-              showValidation("Lütfen birim fiyat alanına geçerli bir sayı giriniz.");
               return;
             }
             priceInput.classList.remove("is-invalid");
-            clearValidation();
-
             state.prices[item.key] = parsed;
+            state.isSyncedToBase = false;
 
-            // Otomatik Oranlama AÇIK ve değiştirilen 22/24 ayar ise diğerlerini oranla
             if (state.autoRatio && item.isSource && parsed > 0) {
               state.lastRatioSource = item.key;
               applyRatioFromSource(item.key, parsed, item.key);
             }
-
-            updateTotalsAndSave();
+            updateDynamicViews();
+            saveState();
           });
 
           priceInput.addEventListener("blur", () => {
+            if (priceInput.readOnly) return;
             priceInput.classList.remove("is-invalid");
-            clearValidation();
-            priceInput.value = formatPriceDisplay(state.prices[item.key]);
+            priceInput.value = fmtPriceDisplay(state.prices[item.key]);
           });
         });
       }
 
-      /* ========================================================================
-         ORANLAMA & HESAPLAMA MANTIĞI
-         ======================================================================== */
+      function buildBaseGrid() {
+        const grid = document.getElementById("base-grid");
+        grid.innerHTML = "";
+        baseRefs = {};
 
-      /**
-       * Belirtilen kaynak (g22 veya g24) fiyatına göre diğer tüm altın fiyatlarını günceller.
-       * skipInputKey: kullanıcının o an yazdığı kutuyu zorla biçimlendirmemek için atlanır.
-       */
-      function applyRatioFromSource(sourceKey, sourcePrice, skipInputKey = null) {
-        const baseSource = state.bases[sourceKey];
-        if (!baseSource || baseSource <= 0 || !sourcePrice || sourcePrice <= 0) return;
+        getAllItems().forEach((item) => {
+          const div = document.createElement("div");
+          div.className = "base-field";
+          div.innerHTML = `
+            <label for="base-${item.key}">${item.name} (${item.unit})</label>
+            <input type="text" inputmode="decimal" id="base-${item.key}" class="form-input num" autocomplete="off" />
+            <span class="ratio-chip num" id="ratio-${item.key}">×1,0000</span>
+          `;
+          grid.appendChild(div);
 
-        const multiplier = sourcePrice / baseSource;
+          const inp = div.querySelector(`#base-${item.key}`);
+          const chip = div.querySelector(`#ratio-${item.key}`);
+          baseRefs[item.key] = { inp, chip };
 
-        GOLD_ITEMS.forEach((item) => {
-          if (item.key === sourceKey) {
-            state.prices[item.key] = sourcePrice;
-          } else {
-            const calculated = applyRounding(state.bases[item.key] * multiplier, state.roundingMode);
-            state.prices[item.key] = calculated;
-          }
+          inp.value = String(state.bases[item.key] || 0).replace(".", ",");
 
-          if (item.key !== skipInputKey) {
-            rowRefs[item.key].priceInput.value = formatPriceDisplay(state.prices[item.key]);
-          }
-        });
-      }
-
-      function updateTotalsAndSave() {
-        let grandTotal = 0;
-        let totalGrams = 0;
-        let totalPieces = 0;
-
-        GOLD_ITEMS.forEach((item) => {
-          const qty = state.quantities[item.key] || 0;
-          const price = state.prices[item.key] || 0;
-          const lineTotal = qty * price;
-
-          grandTotal += lineTotal;
-          if (item.isZiynet) {
-            totalPieces += qty;
-          } else {
-            totalGrams += qty;
-          }
-
-          const totalEl = rowRefs[item.key].totalEl;
-          if (qty > 0 && lineTotal > 0) {
-            totalEl.textContent = formatCurrency(lineTotal, state.roundingMode === 0.01 ? 0.01 : 1);
-            totalEl.classList.remove("is-zero");
-          } else {
-            totalEl.textContent = "0 TL";
-            totalEl.classList.add("is-zero");
-          }
-        });
-
-        el.grandTotal.textContent = formatCurrency(grandTotal, state.roundingMode === 0.01 ? 0.01 : 1);
-        el.totalGrams.textContent = `${formatTR(totalGrams, 3, 0)} gr`;
-        el.totalPieces.textContent = `${formatTR(totalPieces, 2, 0)} adet`;
-
-        saveState();
-      }
-
-      function syncModeUI() {
-        el.autoRatioToggle.checked = state.autoRatio;
-
-        if (state.autoRatio) {
-          el.modeCard.classList.add("is-ratio");
-          el.modeCard.classList.remove("is-free");
-          el.modeBadge.className = "mode-badge ratio";
-          el.modeBadge.textContent = "● Oranlı Mod";
-          el.modeDesc.textContent =
-            "22 veya 24 ayar birim fiyatını değiştirdiğinizde diğer tüm altın fiyatları baz oranlara göre otomatik güncellenir.";
-        } else {
-          el.modeCard.classList.remove("is-ratio");
-          el.modeCard.classList.add("is-free");
-          el.modeBadge.className = "mode-badge free";
-          el.modeBadge.textContent = "● Serbest / Kuyumcu Modu";
-          el.modeDesc.textContent =
-            "Serbest mod aktif: Her altın türünün birim fiyatını kuyumcunun verdiği fiyata göre bağımsız değiştirebilirsiniz; diğer fiyatlar etkilenmez.";
-        }
-
-        // "Oran Kaynağı" rozetleri sadece Otomatik Oranlama açıkken görünür
-        GOLD_ITEMS.forEach((item) => {
-          if (item.isSource && rowRefs[item.key].sourceTagEl) {
-            rowRefs[item.key].sourceTagEl.classList.toggle("hidden", !state.autoRatio);
-          }
-        });
-      }
-
-      function syncAllInputsFromState() {
-        GOLD_ITEMS.forEach((item) => {
-          rowRefs[item.key].qtyInput.value = formatQtyDisplay(state.quantities[item.key]);
-          rowRefs[item.key].priceInput.value = formatPriceDisplay(state.prices[item.key]);
-          rowRefs[item.key].baseHintEl.textContent = `Baz: ${formatTR(state.bases[item.key], 2, 0)} TL`;
-          el.baseInputs[item.key].value = String(state.bases[item.key]).replace(".", ",");
-        });
-
-        el.roundButtons.forEach((btn) => {
-          btn.setAttribute("aria-pressed", String(Number(btn.dataset.round) === state.roundingMode));
-        });
-      }
-
-      function showValidation(msg) {
-        el.validationBanner.textContent = msg;
-        el.validationBanner.classList.add("visible");
-      }
-
-      function clearValidation() {
-        el.validationBanner.classList.remove("visible");
-      }
-
-      /* ========================================================================
-         ÖZETİ KOPYALA (iFrame uyumlu güvenli yöntem)
-         ======================================================================== */
-      let toastTimer = null;
-
-      function copySummary() {
-        const activeItems = GOLD_ITEMS.filter((item) => (state.quantities[item.key] || 0) > 0);
-        const lines = [];
-
-        if (activeItems.length > 0) {
-          lines.push("Altın Hesap Özeti");
-          lines.push("------------------------------");
-          let total = 0;
-          activeItems.forEach((item) => {
-            const qty = state.quantities[item.key];
-            const price = state.prices[item.key];
-            const sub = qty * price;
-            total += sub;
-            lines.push(
-              `${item.name}: ${formatTR(qty, 3, 0)} ${item.shortUnit} × ${formatCurrency(price, state.roundingMode)} = ${formatCurrency(sub, state.roundingMode === 0.01 ? 0.01 : 1)}`
-            );
-          });
-          lines.push("------------------------------");
-          lines.push(`GENEL TOPLAM: ${formatCurrency(total, state.roundingMode === 0.01 ? 0.01 : 1)}`);
-        } else {
-          lines.push("Güncel Altın Birim Fiyatları");
-          lines.push("------------------------------");
-          GOLD_ITEMS.forEach((item) => {
-            lines.push(`${item.name}: ${formatCurrency(state.prices[item.key], state.roundingMode)}`);
-          });
-        }
-
-        const textarea = document.createElement("textarea");
-        textarea.value = lines.join("\n");
-        textarea.setAttribute("readonly", "");
-        textarea.style.position = "fixed";
-        textarea.style.opacity = "0";
-        document.body.appendChild(textarea);
-        textarea.select();
-
-        try {
-          document.execCommand("copy");
-          el.copyToast.classList.add("visible");
-          clearTimeout(toastTimer);
-          toastTimer = setTimeout(() => {
-            el.copyToast.classList.remove("visible");
-          }, 2200);
-        } catch (err) {
-          showValidation("Panoya kopyalama sırasında bir hata oluştu.");
-        } finally {
-          document.body.removeChild(textarea);
-        }
-      }
-
-      /* ========================================================================
-         OLAY DİNLEYİCİLERİ
-         ======================================================================== */
-
-      // Otomatik Oranlama Tiki (açıldığında mevcut manuel fiyatları hemen bozmaz)
-      el.autoRatioToggle.addEventListener("change", () => {
-        state.autoRatio = el.autoRatioToggle.checked;
-        syncModeUI();
-        saveState();
-      });
-
-      // "22/24'e Göre Şimdi Oranla" butonu
-      el.btnApplyRatioNow.addEventListener("click", () => {
-        const src = state.lastRatioSource || "g22";
-        const srcPrice = state.prices[src];
-        if (srcPrice > 0) {
-          applyRatioFromSource(src, srcPrice, null);
-          updateTotalsAndSave();
-        }
-      });
-
-      // Yuvarlama butonları
-      el.roundButtons.forEach((btn) => {
-        btn.addEventListener("click", () => {
-          state.roundingMode = Number(btn.dataset.round);
-          el.roundButtons.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
-
-          if (state.autoRatio) {
-            const src = state.lastRatioSource || "g22";
-            const srcPrice = state.prices[src];
-            if (srcPrice > 0) {
-              applyRatioFromSource(src, srcPrice, null);
+          inp.addEventListener("input", () => {
+            const parsed = parseNum(inp.value, false);
+            if (parsed === null) {
+              inp.classList.add("is-invalid");
+              return;
             }
-          } else {
-            GOLD_ITEMS.forEach((item) => {
-              rowRefs[item.key].priceInput.value = formatPriceDisplay(state.prices[item.key]);
-            });
+            inp.classList.remove("is-invalid");
+            state.bases[item.key] = parsed;
+
+            if (state.isSyncedToBase) {
+              state.prices[item.key] = parsed;
+              if (rowRefs[item.key]) rowRefs[item.key].priceInput.value = fmtPriceDisplay(parsed);
+            } else if (state.autoRatio) {
+              const src = state.lastRatioSource || "g22";
+              applyRatioFromSource(src, state.prices[src], null);
+            }
+
+            updateDynamicViews();
+            saveState();
+          });
+
+          inp.addEventListener("blur", () => {
+            inp.classList.remove("is-invalid");
+            inp.value = String(state.bases[item.key] || 0).replace(".", ",");
+          });
+        });
+      }
+
+      function updateDynamicViews() {
+        const totals = computeTotals();
+
+        // 1. Özet Kartı
+        document.getElementById("summary-tx-label").textContent =
+          state.txMode === "buy" ? "NET GENEL TOPLAM (ALIŞ)" : "NET GENEL TOPLAM (BOZDURMA / SATIŞ)";
+        document.getElementById("summary-lock-badge").style.display = privacyLocked ? "inline-flex" : "none";
+
+        document.getElementById("grand-total").textContent = fmtMaskedCurrency(totals.netTotal);
+        document.getElementById("sub-total").textContent = fmtMaskedCurrency(totals.subTotal);
+
+        const adjSignText = totals.adjAmount > 0 ? "+" : "";
+        document.getElementById("adj-total").textContent = privacyLocked
+          ? "•••• TL"
+          : `${adjSignText}${fmtCurrency(totals.adjAmount)}`;
+        document.getElementById("total-grams").textContent = privacyLocked ? "•• gr" : `${fmtTR(totals.totalGrams, 3, 0)} gr`;
+        document.getElementById("total-pieces").textContent = privacyLocked ? "•• adet" : `${fmtTR(totals.totalPieces, 2, 0)} adet`;
+
+        const usdRate = state.fxRates.usd || 1;
+        const eurRate = state.fxRates.eur || 1;
+        document.getElementById("fx-usd-val").textContent = privacyLocked
+          ? "≈ •••• $"
+          : `≈ ${fmtTR(totals.netTotal / usdRate, 2, 2)} $`;
+        document.getElementById("fx-eur-val").textContent = privacyLocked
+          ? "≈ •••• €"
+          : `≈ ${fmtTR(totals.netTotal / eurRate, 2, 2)} €`;
+        document.getElementById("summary-fx-rates").textContent = `USD: ${fmtTR(usdRate, 2, 2)} • EUR: ${fmtTR(eurRate, 2, 2)}`;
+
+        // 2. Satırlar (Miktar, Fiyat, Pazarlık Radarı, Toplam)
+        const activeSrc = state.lastRatioSource || "g22";
+        const baseSrcVal = state.bases[activeSrc] || 1;
+
+        getAllItems().forEach((item) => {
+          const ref = rowRefs[item.key];
+          if (!ref) return;
+
+          // Baz ipucu
+          ref.baseHintEl.textContent = `Baz: ${fmtTR(state.bases[item.key] || 0, 2, 0)} TL`;
+
+          // Oran Kaynağı rozeti
+          if (ref.sourceTagEl) {
+            ref.sourceTagEl.style.display = state.autoRatio && activeSrc === item.key ? "inline-flex" : "none";
           }
 
-          updateTotalsAndSave();
-        });
-      });
-
-      // Özeti Kopyala
-      el.btnCopySummary.addEventListener("click", copySummary);
-
-      // Miktarları Sıfırla (fiyatlara dokunmaz)
-      el.btnResetQty.addEventListener("click", () => {
-        GOLD_ITEMS.forEach((item) => {
-          state.quantities[item.key] = 0;
-          rowRefs[item.key].qtyInput.value = "";
-        });
-        updateTotalsAndSave();
-      });
-
-      // Baz Fiyatlara Dön
-      el.btnResetPrices.addEventListener("click", () => {
-        GOLD_ITEMS.forEach((item) => {
-          state.prices[item.key] = state.bases[item.key];
-          rowRefs[item.key].priceInput.value = formatPriceDisplay(state.prices[item.key]);
-        });
-        updateTotalsAndSave();
-      });
-
-      // Baz Fiyatları Kaydet & Uygula
-      el.btnSaveBases.addEventListener("click", () => {
-        const nextBases = {};
-        let invalid = false;
-
-        GOLD_ITEMS.forEach((item) => {
-          const val = parseInputNumber(el.baseInputs[item.key].value, false);
-          if (val === null) {
-            invalid = true;
+          // Miktar maskeleme
+          if (privacyLocked) {
+            ref.qtyInput.value = "••";
+            ref.qtyInput.classList.add("is-masked");
+            ref.stepBtns.forEach((b) => (b.disabled = true));
           } else {
-            nextBases[item.key] = val;
+            if (document.activeElement !== ref.qtyInput) {
+              ref.qtyInput.value = fmtQtyDisplay(state.quantities[item.key]);
+            }
+            ref.qtyInput.classList.remove("is-masked");
+            ref.stepBtns.forEach((b) => (b.disabled = false));
+          }
+
+          // Fiyat alanı kilidi (oranlı modda kaynak dışı satırlar)
+          const isReadOnlyPrice = state.autoRatio && !item.isSource;
+          ref.priceInput.readOnly = isReadOnlyPrice;
+          ref.priceInput.classList.toggle("is-auto-calc", isReadOnlyPrice);
+          if (document.activeElement !== ref.priceInput) {
+            ref.priceInput.value = fmtPriceDisplay(state.prices[item.key] || 0);
+          }
+
+          // Pazarlık Radarı (Oran Farkı Göstergesi)
+          const expected = getExpectedRatioPrice(item.key);
+          const actual = state.prices[item.key] || 0;
+          const diff = actual - expected;
+          const pct = expected > 0 ? (diff / expected) * 100 : 0;
+
+          if (!state.autoRatio && Math.abs(diff) >= 0.5 && expected > 0) {
+            const sign = diff > 0 ? "+" : "";
+            ref.radarEl.textContent = `Orana göre: ${sign}${fmtTR(diff, 0, 0)} TL (${sign}%${fmtTR(pct, 2, 1)})`;
+            // Alışta ucuz (diff < 0) iyi; Satışta yüksek (diff > 0) iyi
+            const isGood = state.txMode === "buy" ? diff < 0 : diff > 0;
+            ref.radarEl.className = `radar-badge num ${isGood ? "good" : "bad"}`;
+          } else {
+            ref.radarEl.className = "radar-badge hidden num";
+          }
+
+          // Satır Toplamı
+          const lineTotal = (state.quantities[item.key] || 0) * actual;
+          if (privacyLocked) {
+            ref.totalEl.textContent = "•••• TL";
+            ref.totalEl.classList.remove("is-zero");
+          } else if (lineTotal > 0) {
+            ref.totalEl.textContent = fmtCurrency(lineTotal);
+            ref.totalEl.classList.remove("is-zero");
+          } else {
+            ref.totalEl.textContent = "0 TL";
+            ref.totalEl.classList.add("is-zero");
+          }
+
+          // Baz katsayı etiketi
+          if (baseRefs[item.key]) {
+            const ratio = (state.bases[item.key] || 0) / baseSrcVal;
+            const srcLabel = activeSrc === "g24" ? "24A" : "22A";
+            baseRefs[item.key].chip.textContent = `${srcLabel} × ${fmtTR(ratio, 4, 4)}`;
           }
         });
 
-        if (invalid) {
-          el.baseStatus.textContent = "Lütfen tüm baz fiyat alanlarına 0'dan büyük geçerli sayılar giriniz.";
-          el.baseStatus.className = "base-status error";
+        // 3. Mod Rozetleri
+        const modeBox = document.getElementById("mode-box");
+        const modeBadge = document.getElementById("mode-badge");
+        const summaryModeBadge = document.getElementById("summary-mode-badge");
+        const modeDesc = document.getElementById("mode-desc");
+        const syncBadge = document.getElementById("sync-badge");
+
+        document.getElementById("auto-ratio-toggle").checked = state.autoRatio;
+        if (state.autoRatio) {
+          modeBox.classList.add("is-ratio");
+          modeBox.classList.remove("is-free");
+          modeBadge.className = "badge badge-gold";
+          modeBadge.textContent = "● Oranlı Mod";
+          summaryModeBadge.textContent = "● Oranlı Mod";
+          modeDesc.textContent = "22 veya 24 ayar değişince diğer tüm türler baz oranlara göre otomatik güncellenir.";
+        } else {
+          modeBox.classList.remove("is-ratio");
+          modeBox.classList.add("is-free");
+          modeBadge.className = "badge badge-teal";
+          modeBadge.textContent = "● Kuyumcu / Serbest Mod";
+          summaryModeBadge.textContent = "● Kuyumcu Modu";
+          modeDesc.textContent = "Serbest mod aktif: Her satırın fiyatını bağımsız girin, Pazarlık Radarı farkı göstersin.";
+        }
+
+        if (state.isSyncedToBase) syncBadge.textContent = "Üst Tablo Bazlarla Eşit";
+        else if (state.autoRatio) syncBadge.textContent = `Üst Tablo ${activeSrc === "g24" ? "24A" : "22A"} Oranlı`;
+        else syncBadge.textContent = "Serbest / Kuyumcu Fiyatları";
+
+        // 4. Rozet Sayıları & Mahrem UI
+        document.getElementById("badge-quotes").textContent = state.quotes.length;
+        document.getElementById("badge-history").textContent = state.history.length;
+        syncPrivacyUI();
+
+        // 5. Diğer aktif sekmeleri güncelle
+        if (activeTab === "compare") renderQuotes();
+        if (activeTab === "budget") renderBudget();
+        if (activeTab === "profit") renderProfit();
+        if (activeTab === "history") renderHistory();
+        if (activeTab === "settings") renderSettings();
+      }
+
+      function syncPrivacyUI() {
+        const sBtn = document.getElementById("btn-sidebar-privacy");
+        const sIcon = document.getElementById("sidebar-privacy-icon");
+        const sText = document.getElementById("sidebar-privacy-text");
+        const mBtn = document.getElementById("btn-mobile-privacy");
+
+        if (privacyLocked) {
+          sBtn.className = "privacy-btn is-locked";
+          sIcon.textContent = "🔒";
+          sText.textContent = "Mahrem Kilitli (Aç)";
+          mBtn.textContent = "🔒";
+        } else {
+          sBtn.className = "privacy-btn is-unlocked";
+          sIcon.textContent = "🔓";
+          sText.textContent = "Mahrem Açık (Kilitle)";
+          mBtn.textContent = "🔓";
+        }
+      }
+
+      /* ========================================================================
+         8. KUYUMCU KIYASLA
+         ======================================================================== */
+      function saveCurrentQuote(nameInput, noteInput) {
+        if (privacyLocked) {
+          showToast("Teklif kaydetmek için önce Mahrem Modunu açın.", "error");
+          openPasswordModal("unlock");
+          return;
+        }
+        const name = (nameInput || "").trim() || `Kuyumcu #${state.quotes.length + 1}`;
+        const note = (noteInput || "").trim();
+        const totals = computeTotals();
+
+        const quote = {
+          id: "q_" + Date.now(),
+          name,
+          note,
+          date: new Date().toLocaleString("tr-TR"),
+          txMode: state.txMode,
+          prices: { ...state.prices },
+          quantities: { ...state.quantities },
+          adjSign: state.adjSign,
+          adjType: state.adjType,
+          adjValue: state.adjValue,
+          netTotal: totals.netTotal
+        };
+
+        state.quotes.unshift(quote);
+        saveState();
+        renderQuotes();
+        document.getElementById("badge-quotes").textContent = state.quotes.length;
+        showToast(`"${name}" teklifi kaydedildi.`, "success");
+      }
+
+      function renderQuotes() {
+        const list = document.getElementById("quotes-list");
+        if (!state.quotes.length) {
+          list.innerHTML = `<div class="card empty-state" style="grid-column:1/-1;">Henüz kayıtlı kuyumcu teklifi yok. Yukarıdan mevcut tablonuzu teklif olarak kaydedebilirsiniz.</div>`;
           return;
         }
 
-        state.bases = nextBases;
-        state.prices = { ...nextBases };
-        syncAllInputsFromState();
-        updateTotalsAndSave();
+        // En avantajlı teklifi bul
+        let bestId = null;
+        let bestVal = null;
+        state.quotes.forEach((q) => {
+          if (q.netTotal <= 0) return;
+          if (bestVal === null) {
+            bestVal = q.netTotal;
+            bestId = q.id;
+          } else if (state.txMode === "buy" ? q.netTotal < bestVal : q.netTotal > bestVal) {
+            bestVal = q.netTotal;
+            bestId = q.id;
+          }
+        });
 
-        el.baseStatus.textContent = "✓ Baz fiyatlar kaydedildi ve uygulandı.";
-        el.baseStatus.className = "base-status success";
-      });
+        list.innerHTML = state.quotes
+          .map((q) => {
+            const isBest = q.id === bestId && state.quotes.length > 1;
+            const diff = bestVal !== null ? q.netTotal - bestVal : 0;
+            const diffText =
+              privacyLocked || isBest || bestVal === null
+                ? ""
+                : `<span class="badge badge-danger num">${diff > 0 ? "+" : ""}${fmtCurrency(diff)} fark</span>`;
 
-      // İlk Varsayılanlara Dön
-      el.btnRestoreDefaults.addEventListener("click", () => {
-        state.bases = { ...DEFAULT_BASES };
-        state.prices = { ...DEFAULT_BASES };
-        syncAllInputsFromState();
-        updateTotalsAndSave();
+            return `
+              <div class="quote-card ${isBest ? "best" : ""}">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                  <div>
+                    <div style="font-weight:800; font-size:1rem;">${escapeHtml(q.name)}</div>
+                    <div style="font-size:0.75rem; color:var(--text-muted);">${q.date} • ${q.txMode === "buy" ? "Alış" : "Satış"}</div>
+                  </div>
+                  ${isBest ? `<span class="badge badge-success">🏆 En Avantajlı</span>` : diffText}
+                </div>
+                ${q.note ? `<div style="font-size:0.82rem; color:var(--text-secondary);">📝 ${escapeHtml(q.note)}</div>` : ""}
+                <div style="font-size:1.4rem; font-weight:800; color:var(--gold-dark);" class="num">
+                  ${fmtMaskedCurrency(q.netTotal)}
+                </div>
+                <div style="font-size:0.78rem; color:var(--text-muted);">
+                  22A: ${fmtPriceDisplay(q.prices.g22 || 0)} • 24A: ${fmtPriceDisplay(q.prices.g24 || 0)} • Çeyrek: ${fmtPriceDisplay(q.prices.ceyrek || 0)}
+                </div>
+                <div style="display:flex; gap:8px; margin-top:4px;">
+                  <button type="button" class="btn btn-secondary btn-sm" data-load-quote="${q.id}">↩️ Hesaplayıcıya Yükle</button>
+                  <button type="button" class="btn btn-danger btn-sm" data-del-quote="${q.id}">🗑️ Sil</button>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
 
-        el.baseStatus.textContent = "✓ İlk varsayılan baz fiyatlara (5460 / 5970 / ...) dönüldü.";
-        el.baseStatus.className = "base-status success";
-      });
+        list.querySelectorAll("[data-load-quote]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const q = state.quotes.find((x) => x.id === btn.dataset.loadQuote);
+            if (!q) return;
+            state.prices = { ...state.prices, ...q.prices };
+            state.quantities = { ...state.quantities, ...q.quantities };
+            state.txMode = q.txMode || "buy";
+            state.adjSign = q.adjSign || "add";
+            state.adjType = q.adjType || "percent";
+            state.adjValue = q.adjValue || 0;
+            state.autoRatio = false;
+            state.isSyncedToBase = false;
+            syncControlButtons();
+            updateDynamicViews();
+            saveState();
+            switchTab("calc");
+            showToast(`"${q.name}" teklifi yüklendi.`, "success");
+          });
+        });
+
+        list.querySelectorAll("[data-del-quote]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.quotes = state.quotes.filter((x) => x.id !== btn.dataset.delQuote);
+            saveState();
+            renderQuotes();
+            document.getElementById("badge-quotes").textContent = state.quotes.length;
+            showToast("Teklif silindi.");
+          });
+        });
+      }
 
       /* ========================================================================
-         BAŞLATMA
+         9. BÜTÇE MODU
          ======================================================================== */
-      loadState();
-      buildRows();
-      syncModeUI();
-      syncAllInputsFromState();
-      updateTotalsAndSave();
+      function renderBudget() {
+        const inp = document.getElementById("budget-input");
+        if (privacyLocked) {
+          inp.value = "••••";
+          inp.readOnly = true;
+        } else {
+          inp.readOnly = false;
+          if (document.activeElement !== inp) inp.value = fmtPlain(state.budget);
+        }
+
+        const budget = state.budget || 0;
+        const smartBox = document.getElementById("budget-smart-result");
+        const tbody = document.getElementById("budget-single-tbody");
+
+        if (privacyLocked) {
+          smartBox.innerHTML = `<div class="empty-state">🔒 Bütçe dağılımını görmek için Mahrem Modunu açın.</div>`;
+          tbody.innerHTML = `<tr><td colspan="4" class="empty-state">🔒 Mahrem Modu kilitli.</td></tr>`;
+          return;
+        }
+
+        // Akıllı Karma Dağılım: Tam -> Yarım -> Çeyrek -> 24 Ayar Gram
+        let rem = budget;
+        const plan = [];
+        ["tam", "yarim", "ceyrek"].forEach((k) => {
+          const p = state.prices[k] || 0;
+          if (p > 0 && rem >= p) {
+            const count = Math.floor(rem / p);
+            rem -= count * p;
+            const item = getAllItems().find((x) => x.key === k);
+            plan.push(`${count} Adet ${item.name}`);
+          }
+        });
+        const p24 = state.prices.g24 || 0;
+        if (p24 > 0 && rem >= p24 * 0.1) {
+          const grams = Math.floor((rem / p24) * 100) / 100;
+          rem -= grams * p24;
+          plan.push(`${fmtTR(grams, 2, 0)} Gram 24 Ayar`);
+        }
+
+        smartBox.innerHTML =
+          budget <= 0
+            ? `<div class="empty-state">Yukarıya nakit bütçenizi girin.</div>`
+            : `
+              <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+                ${plan.length ? plan.map((x) => `<span class="badge badge-gold" style="font-size:0.86rem; padding:6px 12px;">✓ ${x}</span>`).join("") : `<span class="badge badge-warn">Bu bütçe ile tam alım yapılamıyor</span>`}
+              </div>
+              <div style="font-size:0.88rem; color:var(--text-secondary);">
+                Artan Nakit: <strong class="num" style="color:var(--gold-dark);">${fmtCurrency(rem, true)}</strong>
+              </div>
+            `;
+
+        tbody.innerHTML = getAllItems()
+          .map((item) => {
+            const p = state.prices[item.key] || 0;
+            if (p <= 0) return "";
+            let qtyText = "0";
+            let left = budget;
+            if (item.isZiynet) {
+              const cnt = Math.floor(budget / p);
+              left = budget - cnt * p;
+              qtyText = `${cnt} Adet`;
+            } else {
+              const gr = Math.floor((budget / p) * 100) / 100;
+              left = budget - gr * p;
+              qtyText = `${fmtTR(gr, 2, 2)} Gram`;
+            }
+            return `
+              <tr>
+                <td><strong>${item.name}</strong></td>
+                <td class="align-right num">${fmtCurrency(p)}</td>
+                <td class="align-right num" style="font-weight:700; color:var(--gold-dark);">${qtyText}</td>
+                <td class="align-right num">${fmtCurrency(left, true)}</td>
+              </tr>
+            `;
+          })
+          .join("");
+      }
+
+      /* ========================================================================
+         10. MALİYET & KÂR/ZARAR
+         ======================================================================== */
+      function renderProfit() {
+        let totalCost = 0;
+        let currentVal = 0;
+        const tbody = document.getElementById("pnl-tbody");
+
+        const rowsHtml = getAllItems()
+          .map((item) => {
+            const qty = state.quantities[item.key] || 0;
+            const costUnit = state.costs[item.key] || 0;
+            const curUnit = state.prices[item.key] || 0;
+            const lineCost = qty * costUnit;
+            const lineCur = qty * curUnit;
+            const diff = costUnit > 0 ? lineCur - lineCost : 0;
+            const pct = lineCost > 0 ? (diff / lineCost) * 100 : 0;
+
+            if (costUnit > 0) totalCost += lineCost;
+            currentVal += lineCur;
+
+            const diffClass = diff >= 0 ? "color:var(--success)" : "color:var(--danger)";
+            const diffDisplay = privacyLocked
+              ? "•••• TL"
+              : costUnit <= 0 || qty <= 0
+              ? "-"
+              : `<span style="${diffClass}; font-weight:700;">${diff >= 0 ? "+" : ""}${fmtCurrency(diff)} (${diff >= 0 ? "+" : ""}%${fmtTR(pct, 1, 1)})</span>`;
+
+            return `
+              <tr>
+                <td><strong>${item.name}</strong></td>
+                <td class="align-right num">${privacyLocked ? "••" : `${fmtTR(qty, 3, 0)} ${item.shortUnit}`}</td>
+                <td>
+                  <input type="text" inputmode="decimal" class="form-input num" style="max-width:130px; padding:6px 9px;"
+                    data-cost-key="${item.key}"
+                    value="${privacyLocked ? "••••" : fmtPlain(costUnit)}"
+                    ${privacyLocked ? "readonly" : ""} placeholder="0" />
+                </td>
+                <td class="align-right num">${fmtCurrency(curUnit)}</td>
+                <td class="align-right num">${diffDisplay}</td>
+              </tr>
+            `;
+          })
+          .join("");
+
+        tbody.innerHTML = rowsHtml;
+
+        const netPnl = totalCost > 0 ? currentVal - totalCost : 0;
+        const netPct = totalCost > 0 ? (netPnl / totalCost) * 100 : 0;
+
+        document.getElementById("pnl-total-cost").textContent = fmtMaskedCurrency(totalCost);
+        document.getElementById("pnl-current-val").textContent = fmtMaskedCurrency(currentVal);
+        const netCard = document.getElementById("pnl-net-card");
+        netCard.classList.remove("positive", "negative");
+
+        if (privacyLocked) {
+          document.getElementById("pnl-net-val").textContent = "•••• TL";
+        } else {
+          if (netPnl > 0) netCard.classList.add("positive");
+          else if (netPnl < 0) netCard.classList.add("negative");
+          document.getElementById("pnl-net-val").textContent =
+            totalCost > 0 ? `${netPnl >= 0 ? "+" : ""}${fmtCurrency(netPnl)} (%${fmtTR(netPct, 1, 1)})` : "Maliyet Giriniz";
+        }
+
+        tbody.querySelectorAll("[data-cost-key]").forEach((inp) => {
+          inp.addEventListener("input", () => {
+            if (privacyLocked) return;
+            const parsed = parseNum(inp.value, true);
+            if (parsed === null) return;
+            state.costs[inp.dataset.costKey] = parsed;
+            saveState();
+            // Sadece üst özetleri canlı güncelle (odağı bozmamak için)
+            recalcPnlHeaderOnly();
+          });
+          inp.addEventListener("blur", () => {
+            if (!privacyLocked) renderProfit();
+          });
+        });
+      }
+
+      function recalcPnlHeaderOnly() {
+        let totalCost = 0;
+        let currentVal = 0;
+        getAllItems().forEach((item) => {
+          const qty = state.quantities[item.key] || 0;
+          const costUnit = state.costs[item.key] || 0;
+          if (costUnit > 0) totalCost += qty * costUnit;
+          currentVal += qty * (state.prices[item.key] || 0);
+        });
+        const netPnl = totalCost > 0 ? currentVal - totalCost : 0;
+        const netPct = totalCost > 0 ? (netPnl / totalCost) * 100 : 0;
+        document.getElementById("pnl-total-cost").textContent = fmtMaskedCurrency(totalCost);
+        document.getElementById("pnl-current-val").textContent = fmtMaskedCurrency(currentVal);
+        if (!privacyLocked) {
+          document.getElementById("pnl-net-val").textContent =
+            totalCost > 0 ? `${netPnl >= 0 ? "+" : ""}${fmtCurrency(netPnl)} (%${fmtTR(netPct, 1, 1)})` : "Maliyet Giriniz";
+        }
+      }
+
+      /* ========================================================================
+         11. İŞLEM GEÇMİŞİ
+         ======================================================================== */
+      function saveToHistory(noteText) {
+        if (privacyLocked) {
+          showToast("Geçmişe kaydetmek için Mahrem Modunu açın.", "error");
+          openPasswordModal("unlock");
+          return;
+        }
+        const totals = computeTotals();
+        const entry = {
+          id: "h_" + Date.now(),
+          date: new Date().toLocaleString("tr-TR"),
+          note: (noteText || "").trim() || "Genel Hesaplama",
+          txMode: state.txMode,
+          prices: { ...state.prices },
+          quantities: { ...state.quantities },
+          adjSign: state.adjSign,
+          adjType: state.adjType,
+          adjValue: state.adjValue,
+          netTotal: totals.netTotal
+        };
+        state.history.unshift(entry);
+        saveState();
+        renderHistory();
+        document.getElementById("badge-history").textContent = state.history.length;
+        showToast("İşlem geçmişe kaydedildi.", "success");
+      }
+
+      function renderHistory() {
+        const list = document.getElementById("history-list");
+        if (!state.history.length) {
+          list.innerHTML = `<div class="card empty-state">Henüz kayıtlı geçmiş işlem bulunmuyor.</div>`;
+          return;
+        }
+
+        list.innerHTML = state.history
+          .map(
+            (h) => `
+            <div class="card" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
+              <div>
+                <div style="font-weight:800;">${escapeHtml(h.note)} <span class="badge badge-gold" style="margin-left:6px;">${h.txMode === "buy" ? "Alış" : "Satış"}</span></div>
+                <div style="font-size:0.78rem; color:var(--text-muted); margin-top:2px;">🕒 ${h.date} • 22A: ${fmtPriceDisplay(h.prices.g22 || 0)} • 24A: ${fmtPriceDisplay(h.prices.g24 || 0)}</div>
+              </div>
+              <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <strong class="num" style="font-size:1.12rem; color:var(--gold-dark);">${fmtMaskedCurrency(h.netTotal)}</strong>
+                <button type="button" class="btn btn-secondary btn-sm" data-load-hist="${h.id}">↩️ Yükle</button>
+                <button type="button" class="btn btn-danger btn-sm" data-del-hist="${h.id}">🗑️</button>
+              </div>
+            </div>
+          `
+          )
+          .join("");
+
+        list.querySelectorAll("[data-load-hist]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const h = state.history.find((x) => x.id === btn.dataset.loadHist);
+            if (!h) return;
+            state.prices = { ...state.prices, ...h.prices };
+            state.quantities = { ...state.quantities, ...h.quantities };
+            state.txMode = h.txMode || "buy";
+            state.adjSign = h.adjSign || "add";
+            state.adjType = h.adjType || "percent";
+            state.adjValue = h.adjValue || 0;
+            syncControlButtons();
+            updateDynamicViews();
+            saveState();
+            switchTab("calc");
+            showToast("Geçmiş kayıt hesaplayıcıya yüklendi.", "success");
+          });
+        });
+
+        list.querySelectorAll("[data-del-hist]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.history = state.history.filter((x) => x.id !== btn.dataset.delHist);
+            saveState();
+            renderHistory();
+            document.getElementById("badge-history").textContent = state.history.length;
+            showToast("Kayıt silindi.");
+          });
+        });
+      }
+
+      /* ========================================================================
+         12. AYARLAR & ÖZEL ALTIN TÜRLERİ
+         ======================================================================== */
+      function renderSettings() {
+        document.getElementById("settings-pass-status").textContent = state.passwordHash ? "Şifre Aktif ✓" : "Şifre Belirlenmedi";
+        document.getElementById("rate-usd").value = String(state.fxRates.usd || 35.5).replace(".", ",");
+        document.getElementById("rate-eur").value = String(state.fxRates.eur || 38.5).replace(".", ",");
+
+        const list = document.getElementById("custom-types-list");
+        if (!state.customTypes.length) {
+          list.innerHTML = `<div style="font-size:0.82rem; color:var(--text-muted);">Henüz özel altın türü eklenmedi.</div>`;
+          return;
+        }
+
+        list.innerHTML = state.customTypes
+          .map(
+            (ct) => `
+            <div style="display:flex; align-items:center; justify-content:space-between; padding:8px 12px; background:var(--bg-subtle); border:1px solid var(--border-light); border-radius:var(--radius-sm);">
+              <div>
+                <strong>${escapeHtml(ct.name)}</strong>
+                <span style="font-size:0.78rem; color:var(--text-muted); margin-left:8px;">${ct.unit} • Baz: ${fmtCurrency(state.bases[ct.key] || ct.defaultBase)}</span>
+              </div>
+              <button type="button" class="btn btn-danger btn-sm" data-del-custom="${ct.key}">Sil</button>
+            </div>
+          `
+          )
+          .join("");
+
+        list.querySelectorAll("[data-del-custom]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const k = btn.dataset.delCustom;
+            state.customTypes = state.customTypes.filter((x) => x.key !== k);
+            delete state.bases[k];
+            delete state.prices[k];
+            delete state.quantities[k];
+            delete state.costs[k];
+            buildCalculatorRows();
+            buildBaseGrid();
+            updateDynamicViews();
+            saveState();
+            showToast("Özel altın türü kaldırıldı.");
+          });
+        });
+      }
+
+      function addCustomGoldType(name, unit, baseVal, fixedKey = null) {
+        const cleanName = (name || "").trim();
+        if (!cleanName || !baseVal || baseVal <= 0) {
+          showToast("Lütfen geçerli bir ad ve baz fiyat girin.", "error");
+          return;
+        }
+        const key = fixedKey || "cst_" + Date.now();
+        if (getAllItems().some((x) => x.key === key)) {
+          showToast("Bu şablon zaten listenizde mevcut.", "error");
+          return;
+        }
+        const isZiynet = unit === "Adet";
+        state.customTypes.push({
+          key,
+          name: cleanName,
+          unit,
+          shortUnit: isZiynet ? "adet" : "gr",
+          isSource: false,
+          isZiynet,
+          isCore: false,
+          defaultBase: baseVal
+        });
+        state.bases[key] = baseVal;
+        state.prices[key] = state.autoRatio ? getExpectedRatioPrice(key) : baseVal;
+        state.quantities[key] = 0;
+        state.costs[key] = 0;
+
+        buildCalculatorRows();
+        buildBaseGrid();
+        updateDynamicViews();
+        saveState();
+        showToast(`"${cleanName}" listeye eklendi.`, "success");
+      }
+
+      /* ========================================================================
+         13. MAHREM MODU ŞİFRE MODALI
+         ======================================================================== */
+      function openPasswordModal(mode, onSuccess = null) {
+        pmMode = !state.passwordHash && mode === "unlock" ? "setup" : mode;
+        pmCallback = onSuccess;
+
+        const modal = document.getElementById("password-modal");
+        const title = document.getElementById("pm-title");
+        const desc = document.getElementById("pm-desc");
+        const oldWrap = document.getElementById("pm-old-wrap");
+        const confWrap = document.getElementById("pm-confirm-wrap");
+        const label = document.getElementById("pm-input-label");
+        const err = document.getElementById("pm-error");
+
+        document.getElementById("pm-old-input").value = "";
+        document.getElementById("pm-input").value = "";
+        document.getElementById("pm-confirm-input").value = "";
+        err.textContent = "";
+
+        oldWrap.style.display = "none";
+        confWrap.style.display = "none";
+
+        if (pmMode === "setup") {
+          title.textContent = "🔐 Mahrem Şifresi Oluştur";
+          desc.textContent = "İlk kullanım için kendi şifrenizi belirleyin (en az 4 karakter/rakam). Her açılışta tutarlar bu şifreyle korunur.";
+          label.textContent = "Yeni Şifre";
+          confWrap.style.display = "block";
+        } else if (pmMode === "unlock") {
+          title.textContent = "🔓 Mahrem Modunu Aç";
+          desc.textContent = "Miktarları ve toplam tutarları görmek için şifrenizi girin.";
+          label.textContent = "Şifreniz";
+        } else if (pmMode === "change") {
+          title.textContent = "🔑 Şifre Değiştir";
+          desc.textContent = "Mevcut şifrenizi doğrulayıp yeni şifrenizi belirleyin.";
+          oldWrap.style.display = "block";
+          label.textContent = "Yeni Şifre";
+          confWrap.style.display = "block";
+        }
+
+        modal.classList.add("open");
+        setTimeout(() => {
+          (pmMode === "change" ? document.getElementById("pm-old-input") : document.getElementById("pm-input")).focus();
+        }, 50);
+      }
+
+      function closePasswordModal() {
+        document.getElementById("password-modal").classList.remove("open");
+      }
+
+      async function handlePasswordSubmit() {
+        const oldVal = document.getElementById("pm-old-input").value;
+        const val = document.getElementById("pm-input").value;
+        const confVal = document.getElementById("pm-confirm-input").value;
+        const err = document.getElementById("pm-error");
+
+        if (pmMode === "unlock") {
+          if (!val) { err.textContent = "Lütfen şifrenizi girin."; return; }
+          const h = await sha256(val);
+          if (h !== state.passwordHash) {
+            err.textContent = "Hatalı şifre! Lütfen tekrar deneyin.";
+            return;
+          }
+          privacyLocked = false;
+          closePasswordModal();
+          updateDynamicViews();
+          showToast("Mahrem modu açıldı.", "success");
+          if (pmCallback) pmCallback();
+        } else if (pmMode === "setup") {
+          if (val.length < 4) { err.textContent = "Şifre en az 4 karakter olmalıdır."; return; }
+          if (val !== confVal) { err.textContent = "Şifreler eşleşmiyor."; return; }
+          state.passwordHash = await sha256(val);
+          privacyLocked = false;
+          saveState();
+          closePasswordModal();
+          updateDynamicViews();
+          showToast("Şifreniz kaydedildi ve Mahrem modu açıldı.", "success");
+          if (pmCallback) pmCallback();
+        } else if (pmMode === "change") {
+          const oldHash = await sha256(oldVal);
+          if (oldHash !== state.passwordHash) { err.textContent = "Mevcut şifre yanlış."; return; }
+          if (val.length < 4) { err.textContent = "Yeni şifre en az 4 karakter olmalıdır."; return; }
+          if (val !== confVal) { err.textContent = "Yeni şifreler eşleşmiyor."; return; }
+          state.passwordHash = await sha256(val);
+          saveState();
+          closePasswordModal();
+          renderSettings();
+          showToast("Şifreniz başarıyla güncellendi.", "success");
+        }
+      }
+
+      function openConfirmModal(title, desc, onOk) {
+        document.getElementById("cm-title").textContent = title;
+        document.getElementById("cm-desc").textContent = desc;
+        cmCallback = onOk;
+        document.getElementById("confirm-modal").classList.add("open");
+      }
+
+      function closeConfirmModal() {
+        document.getElementById("confirm-modal").classList.remove("open");
+        cmCallback = null;
+      }
+
+      /* ========================================================================
+         14. FIREBASE ÇOKLU CİHAZ SENKRONİZASYONU
+         ======================================================================== */
+      function setCloudStatus(status, text) {
+        const dot = document.getElementById("cloud-dot");
+        const sText = document.getElementById("cloud-status-text");
+        const badge = document.getElementById("cloud-panel-badge");
+        dot.className = "status-dot " + status;
+        sText.textContent = text;
+        badge.textContent = text;
+      }
+
+      function parseFlexibleFirebaseConfig(raw) {
+        if (!raw || !raw.trim()) return null;
+        let str = raw.trim();
+        // Yorum satırlarını temizle
+        str = str.replace(/\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "");
+        // İlk { ile son } arasını al
+        const firstBrace = str.indexOf("{");
+        const lastBrace = str.lastIndexOf("}");
+        if (firstBrace === -1 || lastBrace === -1) return null;
+        str = str.slice(firstBrace, lastBrace + 1);
+        // Tek tırnakları çift tırnağa çevir, tırnaksız anahtarları tırnakla, sondaki virgülü kaldır
+        str = str
+          .replace(/'/g, '"')
+          .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
+          .replace(/,\s*}/g, "}");
+        const obj = JSON.parse(str);
+        if (!obj.apiKey || !obj.projectId) return null;
+        return obj;
+      }
+
+      function getCloudDocRef() {
+        if (!fbDb) return null;
+        const safeId = (fbVaultId || "altin-kasam").trim().replace(/[^a-zA-Z0-9_-]/g, "_") || "altin-kasam";
+        if (fbIsEnvMode) {
+          const appId = typeof __app_id !== "undefined" ? __app_id : "default-app-id";
+          return fbDb.collection("artifacts").doc(appId).collection("public").doc("data").collection("altin_kasalar").doc(safeId);
+        }
+        return fbDb.collection("altin_kasalar").doc(safeId);
+      }
+
+      async function connectFirebase(configObj, vaultId, isEnv = false) {
+        if (typeof firebase === "undefined") {
+          showToast("Firebase SDK yüklenemedi. İnternet bağlantınızı kontrol edin.", "error");
+          return;
+        }
+        try {
+          setCloudStatus("syncing", "Bağlanıyor...");
+          disconnectFirebase(false);
+
+          fbVaultId = (vaultId || "altin-kasam").trim() || "altin-kasam";
+          fbIsEnvMode = isEnv;
+
+          const appName = "altinKasa_" + Date.now();
+          fbApp = firebase.initializeApp(configObj, appName);
+          fbDb = fbApp.firestore();
+          fbAuth = fbApp.auth();
+
+          // Ortamda özel token varsa auth yap
+          if (isEnv) {
+            if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+              await fbAuth.signInWithCustomToken(__initial_auth_token);
+            } else {
+              await fbAuth.signInAnonymously();
+            }
+          }
+
+          const docRef = getCloudDocRef();
+          fbUnsub = docRef.onSnapshot(
+            (snap) => {
+              fbConnected = true;
+              setCloudStatus("connected", "Bulut Bağlı");
+              document.getElementById("fb-last-sync").textContent = "Son senkronizasyon: " + new Date().toLocaleTimeString("tr-TR");
+
+              if (snap.exists) {
+                const remote = snap.data();
+                if (remote && remote.payload) {
+                  const parsed = JSON.parse(remote.payload);
+                  if (!state.updatedAt || (parsed.updatedAt && parsed.updatedAt > state.updatedAt)) {
+                    fbApplyingRemote = true;
+                    mergeState(parsed);
+                    saveState(false);
+                    buildCalculatorRows();
+                    buildBaseGrid();
+                    syncControlButtons();
+                    updateDynamicViews();
+                    fbApplyingRemote = false;
+                  }
+                }
+              }
+            },
+            (err) => {
+              setCloudStatus("error", "Bağlantı Hatası");
+              showToast("Firestore erişim hatası: " + err.message, "error");
+            }
+          );
+
+          if (!isEnv) {
+            localStorage.setItem(FB_CFG_KEY, JSON.stringify({ vaultId: fbVaultId, rawConfig: fbRawConfig }));
+          }
+          showToast(`Firebase (${fbVaultId}) bağlantısı aktif!`, "success");
+        } catch (err) {
+          setCloudStatus("error", "Bağlantı Hatası");
+          showToast("Firebase bağlantı hatası: " + err.message, "error");
+        }
+      }
+
+      function scheduleCloudPush() {
+        clearTimeout(fbSyncTimer);
+        setCloudStatus("syncing", "Eşitleniyor...");
+        fbSyncTimer = setTimeout(() => pushToCloud(false), 900);
+      }
+
+      async function pushToCloud(notify = true) {
+        if (!fbConnected) {
+          if (notify) showToast("Önce Firebase bağlantısı kurun.", "error");
+          return;
+        }
+        try {
+          setCloudStatus("syncing", "Gönderiliyor...");
+          const docRef = getCloudDocRef();
+          await docRef.set({
+            payload: JSON.stringify(state),
+            updatedAt: state.updatedAt
+          });
+          setCloudStatus("connected", "Bulut Bağlı");
+          document.getElementById("fb-last-sync").textContent = "Son senkronizasyon: " + new Date().toLocaleTimeString("tr-TR");
+          if (notify) showToast("Veriler buluta gönderildi.", "success");
+        } catch (err) {
+          setCloudStatus("error", "Gönderim Hatası");
+          if (notify) showToast("Buluta gönderilemedi: " + err.message, "error");
+        }
+      }
+
+      async function pullFromCloud() {
+        if (!fbConnected) {
+          showToast("Önce Firebase bağlantısı kurun.", "error");
+          return;
+        }
+        try {
+          setCloudStatus("syncing", "Çekiliyor...");
+          const snap = await getCloudDocRef().get();
+          if (snap.exists && snap.data().payload) {
+            fbApplyingRemote = true;
+            mergeState(JSON.parse(snap.data().payload));
+            saveState(false);
+            buildCalculatorRows();
+            buildBaseGrid();
+            syncControlButtons();
+            updateDynamicViews();
+            fbApplyingRemote = false;
+            showToast("Buluttaki veriler yüklendi.", "success");
+          } else {
+            showToast("Bu Kasa ID için bulutta henüz kayıt yok.");
+          }
+          setCloudStatus("connected", "Bulut Bağlı");
+        } catch (err) {
+          setCloudStatus("error", "Çekme Hatası");
+          showToast("Buluttan çekilemedi: " + err.message, "error");
+        }
+      }
+
+      function disconnectFirebase(notify = true) {
+        if (fbUnsub) { fbUnsub(); fbUnsub = null; }
+        if (fbApp) { fbApp.delete().catch(() => {}); fbApp = null; }
+        fbDb = null;
+        fbAuth = null;
+        fbConnected = false;
+        setCloudStatus("", "Yerel Depolama");
+        if (notify) showToast("Bulut bağlantısı kesildi.");
+      }
+
+      /* ========================================================================
+         15. PAYLAŞIM, YEDEKLEME VE YAZDIRMA
+         ======================================================================== */
+      function copyWhatsAppSummary() {
+        if (privacyLocked) {
+          showToast("Tutarlı özet kopyalamak için Mahrem Modunu açın.", "error");
+          openPasswordModal("unlock", copyWhatsAppSummary);
+          return;
+        }
+        const totals = computeTotals();
+        const lines = [
+          `*ALTIN KASA HESAP ÖZETİ* (${state.txMode === "buy" ? "Alış" : "Satış"})`,
+          `Tarih: ${new Date().toLocaleString("tr-TR")}`,
+          "──────────────────────"
+        ];
+        getAllItems().forEach((item) => {
+          const qty = state.quantities[item.key] || 0;
+          if (qty > 0) {
+            const p = state.prices[item.key] || 0;
+            lines.push(`• ${item.name}: ${fmtTR(qty, 3, 0)} ${item.shortUnit} × ${fmtCurrency(p)} = *${fmtCurrency(qty * p)}*`);
+          }
+        });
+        if (totals.adjAmount !== 0) {
+          lines.push(`• İşçilik/İskonto: ${totals.adjAmount > 0 ? "+" : ""}${fmtCurrency(totals.adjAmount)}`);
+        }
+        lines.push("──────────────────────");
+        lines.push(`*NET TOPLAM: ${fmtCurrency(totals.netTotal)}*`);
+        copyToClipboard(lines.join("\n"), "WhatsApp özeti kopyalandı!");
+      }
+
+      function copyUnitPrices() {
+        const lines = ["*GÜNCEL ALTIN BİRİM FİYATLARI*", "──────────────────────"];
+        getAllItems().forEach((item) => {
+          lines.push(`• ${item.name}: ${fmtCurrency(state.prices[item.key] || 0)}`);
+        });
+        copyToClipboard(lines.join("\n"), "Birim fiyatlar kopyalandı!");
+      }
+
+      function exportJsonBackup() {
+        if (privacyLocked) {
+          showToast("Yedek indirmek için Mahrem Modunu açın.", "error");
+          openPasswordModal("unlock", exportJsonBackup);
+          return;
+        }
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `altin-kasa-yedek-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast("JSON yedeği indirildi.", "success");
+      }
+
+      function printReceipt() {
+        if (privacyLocked) {
+          showToast("Fiş yazdırmak için Mahrem Modunu açın.", "error");
+          openPasswordModal("unlock", () => { switchTab("calc"); setTimeout(() => window.print(), 150); });
+          return;
+        }
+        switchTab("calc");
+        setTimeout(() => window.print(), 120);
+      }
+
+      /* ========================================================================
+         16. NAVİGASYON, TEMA & OLAY DİNLEYİCİLERİ
+         ======================================================================== */
+      function switchTab(tabId) {
+        activeTab = tabId;
+        document.querySelectorAll(".tab-view").forEach((v) => v.classList.toggle("active", v.id === "tab-" + tabId));
+        document.querySelectorAll(".nav-item").forEach((n) => n.classList.toggle("active", n.dataset.tab === tabId));
+        closeMobileDrawer();
+        updateDynamicViews();
+      }
+
+      function closeMobileDrawer() {
+        document.getElementById("sidebar").classList.remove("mobile-open");
+        document.getElementById("sidebar-backdrop").classList.remove("open");
+      }
+
+      function applyThemeAndCompact() {
+        document.documentElement.setAttribute("data-theme", state.theme || "light");
+        const isDark = state.theme === "dark";
+        document.getElementById("theme-icon").textContent = isDark ? "☀️" : "🌙";
+        document.getElementById("theme-text").textContent = isDark ? "Açık" : "Koyu";
+        document.getElementById("btn-mobile-theme").textContent = isDark ? "☀️" : "🌙";
+
+        document.body.classList.toggle("compact-mode", Boolean(state.compact));
+        document.getElementById("btn-compact-toggle").classList.toggle("active", Boolean(state.compact));
+      }
+
+      function syncControlButtons() {
+        document.querySelectorAll("#rounding-group .seg-btn").forEach((b) =>
+          b.setAttribute("aria-pressed", String(Number(b.dataset.round) === state.roundingMode))
+        );
+        document.querySelectorAll("#tx-mode-group .seg-btn").forEach((b) =>
+          b.setAttribute("aria-pressed", String(b.dataset.tx === state.txMode))
+        );
+        document.querySelectorAll("#adj-sign-group .seg-btn").forEach((b) =>
+          b.setAttribute("aria-pressed", String(b.dataset.sign === state.adjSign))
+        );
+        document.querySelectorAll("#adj-type-group .seg-btn").forEach((b) =>
+          b.setAttribute("aria-pressed", String(b.dataset.type === state.adjType))
+        );
+        document.getElementById("adj-value-input").value = fmtPlain(state.adjValue);
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+      }
+
+      function bindEvents() {
+        // Menü sekmeleri
+        document.querySelectorAll(".nav-item").forEach((btn) => {
+          btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+        });
+
+        // Sidebar Daraltma & Mobil Çekmece
+        document.getElementById("btn-collapse-sidebar").addEventListener("click", () => {
+          document.body.classList.toggle("sidebar-collapsed");
+        });
+        document.getElementById("btn-mobile-menu").addEventListener("click", () => {
+          document.getElementById("sidebar").classList.add("mobile-open");
+          document.getElementById("sidebar-backdrop").classList.add("open");
+        });
+        document.getElementById("sidebar-backdrop").addEventListener("click", closeMobileDrawer);
+
+        // Mahrem Modu Butonları
+        const togglePrivacy = () => {
+          if (privacyLocked) openPasswordModal("unlock");
+          else {
+            privacyLocked = true;
+            updateDynamicViews();
+            showToast("Mahrem modu kilitlendi.");
+          }
+        };
+        document.getElementById("btn-sidebar-privacy").addEventListener("click", togglePrivacy);
+        document.getElementById("btn-mobile-privacy").addEventListener("click", togglePrivacy);
+
+        // Bulut kısayolu
+        document.getElementById("btn-sidebar-cloud").addEventListener("click", () => switchTab("cloud"));
+
+        // Tema & Kompakt Mod
+        const toggleTheme = () => {
+          state.theme = state.theme === "dark" ? "light" : "dark";
+          applyThemeAndCompact();
+          saveState();
+        };
+        document.getElementById("btn-theme-toggle").addEventListener("click", toggleTheme);
+        document.getElementById("btn-mobile-theme").addEventListener("click", toggleTheme);
+
+        document.getElementById("btn-compact-toggle").addEventListener("click", () => {
+          state.compact = !state.compact;
+          applyThemeAndCompact();
+          saveState();
+        });
+
+        // Otomatik Oranlama Tiki
+        document.getElementById("auto-ratio-toggle").addEventListener("change", (e) => {
+          state.autoRatio = e.target.checked;
+          if (state.autoRatio) {
+            const src = state.lastRatioSource || "g22";
+            applyRatioFromSource(src, state.prices[src] || state.bases[src], null);
+          }
+          updateDynamicViews();
+          saveState();
+        });
+
+        // Yuvarlama, Alış/Satış, İşçilik/İskonto
+        document.querySelectorAll("#rounding-group .seg-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.roundingMode = Number(btn.dataset.round);
+            if (state.autoRatio) {
+              const src = state.lastRatioSource || "g22";
+              applyRatioFromSource(src, state.prices[src], null);
+            }
+            syncControlButtons();
+            updateDynamicViews();
+            saveState();
+          });
+        });
+
+        document.querySelectorAll("#tx-mode-group .seg-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.txMode = btn.dataset.tx;
+            syncControlButtons();
+            updateDynamicViews();
+            saveState();
+          });
+        });
+
+        document.querySelectorAll("#adj-sign-group .seg-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.adjSign = btn.dataset.sign;
+            syncControlButtons();
+            updateDynamicViews();
+            saveState();
+          });
+        });
+
+        document.querySelectorAll("#adj-type-group .seg-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.adjType = btn.dataset.type;
+            syncControlButtons();
+            updateDynamicViews();
+            saveState();
+          });
+        });
+
+        document.getElementById("adj-value-input").addEventListener("input", (e) => {
+          const parsed = parseNum(e.target.value, true);
+          if (parsed === null) return;
+          state.adjValue = parsed;
+          updateDynamicViews();
+          saveState();
+        });
+
+        // Hesaplayıcı Alt Butonları
+        document.getElementById("btn-copy-whatsapp").addEventListener("click", copyWhatsAppSummary);
+        document.getElementById("btn-copy-prices").addEventListener("click", copyUnitPrices);
+        document.getElementById("btn-print-receipt").addEventListener("click", printReceipt);
+        document.getElementById("btn-goto-add-type").addEventListener("click", () => switchTab("settings"));
+        document.getElementById("btn-quick-save-quote").addEventListener("click", () => {
+          switchTab("compare");
+          document.getElementById("quote-name").focus();
+        });
+        document.getElementById("btn-quick-save-history").addEventListener("click", () => saveToHistory("Hızlı Kayıt"));
+
+        document.getElementById("btn-reset-qty").addEventListener("click", () => {
+          if (privacyLocked) { openPasswordModal("unlock"); return; }
+          getAllItems().forEach((it) => (state.quantities[it.key] = 0));
+          updateDynamicViews();
+          saveState();
+          showToast("Tüm miktarlar sıfırlandı.");
+        });
+
+        // Baz Paneli Butonları
+        document.getElementById("btn-sync-to-base").addEventListener("click", () => {
+          getAllItems().forEach((it) => (state.prices[it.key] = state.bases[it.key]));
+          state.isSyncedToBase = true;
+          updateDynamicViews();
+          saveState();
+          showToast("Üst tablo baz fiyatlarla eşitlendi.", "success");
+        });
+
+        document.getElementById("btn-restore-defaults").addEventListener("click", () => {
+          CORE_ITEMS.forEach((it) => {
+            state.bases[it.key] = it.defaultBase;
+            state.prices[it.key] = it.defaultBase;
+          });
+          state.isSyncedToBase = true;
+          state.lastRatioSource = "g22";
+          buildBaseGrid();
+          updateDynamicViews();
+          saveState();
+          showToast("Varsayılan baz fiyatlara dönüldü.", "success");
+        });
+
+        // Kuyumcu Kıyasla
+        document.getElementById("btn-save-quote").addEventListener("click", () => {
+          const n = document.getElementById("quote-name");
+          const nt = document.getElementById("quote-note");
+          saveCurrentQuote(n.value, nt.value);
+          n.value = "";
+          nt.value = "";
+        });
+
+        // Bütçe Modu
+        document.getElementById("budget-input").addEventListener("input", (e) => {
+          if (privacyLocked) return;
+          const parsed = parseNum(e.target.value, true);
+          if (parsed === null) return;
+          state.budget = parsed;
+          renderBudget();
+          saveState();
+        });
+
+        // İşlem Geçmişi
+        document.getElementById("btn-save-history").addEventListener("click", () => {
+          const inp = document.getElementById("history-note-input");
+          saveToHistory(inp.value);
+          inp.value = "";
+        });
+
+        // Bulut & Yedek
+        document.getElementById("btn-fb-connect").addEventListener("click", () => {
+          const raw = document.getElementById("fb-config-input").value;
+          const vId = document.getElementById("fb-vault-id").value;
+          const cfg = parseFlexibleFirebaseConfig(raw);
+          if (!cfg) {
+            showToast("Geçersiz Firebase Config! Lütfen config kodunu kontrol edin.", "error");
+            return;
+          }
+          fbRawConfig = raw;
+          connectFirebase(cfg, vId, false);
+        });
+        document.getElementById("btn-fb-push").addEventListener("click", () => pushToCloud(true));
+        document.getElementById("btn-fb-pull").addEventListener("click", pullFromCloud);
+        document.getElementById("btn-fb-disconnect").addEventListener("click", () => disconnectFirebase(true));
+
+        document.getElementById("btn-export-json").addEventListener("click", exportJsonBackup);
+        document.getElementById("btn-cloud-whatsapp").addEventListener("click", copyWhatsAppSummary);
+        document.getElementById("btn-cloud-print").addEventListener("click", printReceipt);
+
+        document.getElementById("btn-import-json").addEventListener("click", () => {
+          document.getElementById("json-file-input").click();
+        });
+        document.getElementById("json-file-input").addEventListener("change", (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const data = JSON.parse(reader.result);
+              mergeState(data);
+              saveState();
+              buildCalculatorRows();
+              buildBaseGrid();
+              syncControlButtons();
+              applyThemeAndCompact();
+              updateDynamicViews();
+              showToast("JSON yedeği başarıyla yüklendi!", "success");
+            } catch (err) {
+              showToast("Geçersiz JSON dosyası.", "error");
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = "";
+        });
+
+        // Ayarlar & Güvenlik
+        document.getElementById("btn-change-password").addEventListener("click", () => {
+          openPasswordModal(state.passwordHash ? "change" : "setup");
+        });
+
+        document.getElementById("btn-reset-password").addEventListener("click", () => {
+          if (!state.passwordHash) { showToast("Henüz tanımlı bir şifre yok."); return; }
+          openConfirmModal("Şifreyi Sıfırla", "Mahrem modu şifrenizi sıfırlamak istediğinize emin misiniz?", () => {
+            state.passwordHash = "";
+            privacyLocked = false;
+            saveState();
+            updateDynamicViews();
+            showToast("Şifre sıfırlandı.", "success");
+          });
+        });
+
+        document.getElementById("rate-usd").addEventListener("input", (e) => {
+          const p = parseNum(e.target.value, false);
+          if (p) { state.fxRates.usd = p; updateDynamicViews(); saveState(); }
+        });
+        document.getElementById("rate-eur").addEventListener("input", (e) => {
+          const p = parseNum(e.target.value, false);
+          if (p) { state.fxRates.eur = p; updateDynamicViews(); saveState(); }
+        });
+
+        document.querySelectorAll("#template-chips .chip-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const t = TEMPLATES[btn.dataset.tpl];
+            if (t) addCustomGoldType(t.name, t.unit, t.defaultBase, t.key);
+          });
+        });
+
+        document.getElementById("btn-add-custom-type").addEventListener("click", () => {
+          const name = document.getElementById("custom-name").value;
+          const unit = document.getElementById("custom-unit").value;
+          const baseVal = parseNum(document.getElementById("custom-base").value, false);
+          addCustomGoldType(name, unit, baseVal);
+          document.getElementById("custom-name").value = "";
+          document.getElementById("custom-base").value = "";
+        });
+
+        // Modal Olayları
+        document.getElementById("pm-close").addEventListener("click", closePasswordModal);
+        document.getElementById("pm-cancel").addEventListener("click", closePasswordModal);
+        document.getElementById("pm-submit").addEventListener("click", handlePasswordSubmit);
+
+        ["pm-old-input", "pm-input", "pm-confirm-input"].forEach((id) => {
+          document.getElementById(id).addEventListener("keydown", (e) => {
+            if (e.key === "Enter") handlePasswordSubmit();
+          });
+        });
+
+        document.querySelectorAll(".eye-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const target = document.getElementById(btn.dataset.target);
+            target.type = target.type === "password" ? "text" : "password";
+          });
+        });
+
+        document.getElementById("cm-close").addEventListener("click", closeConfirmModal);
+        document.getElementById("cm-cancel").addEventListener("click", closeConfirmModal);
+        document.getElementById("cm-ok").addEventListener("click", () => {
+          if (cmCallback) cmCallback();
+          closeConfirmModal();
+        });
+
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") {
+            closePasswordModal();
+            closeConfirmModal();
+            closeMobileDrawer();
+          }
+        });
+      }
+
+      /* ========================================================================
+         17. BAŞLATMA
+         ======================================================================== */
+      function init() {
+        loadLocalState();
+        privacyLocked = true; // Her açılışta güvenlik için kilitli başlar
+
+        document.getElementById("fb-vault-id").value = fbVaultId;
+        document.getElementById("fb-config-input").value = fbRawConfig;
+
+        applyThemeAndCompact();
+        buildCalculatorRows();
+        buildBaseGrid();
+        syncControlButtons();
+        bindEvents();
+        updateDynamicViews();
+
+        // Önizleme ortamında otomatik Firebase config varsa bağlan
+        if (typeof __firebase_config !== "undefined" && __firebase_config) {
+          try {
+            const envCfg = JSON.parse(__firebase_config);
+            if (envCfg && envCfg.apiKey) {
+              connectFirebase(envCfg, fbVaultId, true);
+              return;
+            }
+          } catch (e) {}
+        }
+
+        // Kullanıcı daha önce kendi Firebase config'ini kaydettiyse otomatik bağlan
+        if (fbRawConfig) {
+          const parsedCfg = parseFlexibleFirebaseConfig(fbRawConfig);
+          if (parsedCfg) connectFirebase(parsedCfg, fbVaultId, false);
+        }
+      }
+
+      window.addEventListener("DOMContentLoaded", init);
     })();
   </script>
 </body>
